@@ -446,6 +446,11 @@ def main() -> None:
         help="Explicit YYYY-MM-DD start date (overrides --days and saved cursor).",
     )
     parser.add_argument(
+        "--force-window",
+        action="store_true",
+        help="Ignore saved incremental cursor_date and backfill full --days window.",
+    )
+    parser.add_argument(
         "--arxiv-max",
         type=int,
         default=200,
@@ -511,7 +516,13 @@ def main() -> None:
                 row = conn.execute(
                     "SELECT cursor_date FROM sync_state WHERE source_key = 'eprint:oai'"
                 ).fetchone()
-                from_date = args.from_date or (row["cursor_date"] if row and row["cursor_date"] else default_from)
+                saved_cursor = row["cursor_date"] if row and row["cursor_date"] else ""
+                if args.from_date:
+                    from_date = args.from_date
+                elif args.force_window or not saved_cursor:
+                    from_date = default_from
+                else:
+                    from_date = saved_cursor
                 print(f"[sync] Fetching IACR ePrint via official OAI-PMH from {from_date}...")
                 recs = sync_eprint_oai(client, from_date=from_date, max_pages=args.max_pages)
                 ins, upd = upsert_papers(conn, recs)

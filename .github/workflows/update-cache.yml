@@ -22,6 +22,7 @@ permissions:
 jobs:
   sync-and-publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -44,13 +45,23 @@ jobs:
 
       - name: Sync IACR ePrint & arXiv cs.CR
         run: |
-          python scripts/sync_papers.py --source eprint --days "${{ github.event.inputs.days || '180' }}" --no-embed
+          DAYS="${{ github.event.inputs.days || '180' }}"
+          FORCE_FLAG=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            FORCE_FLAG="--force-window"
+          fi
+          python scripts/sync_papers.py --source eprint --days "$DAYS" $FORCE_FLAG --no-embed
           python scripts/sync_papers.py --source arxiv --arxiv-max 200 --no-embed
 
       - name: Sync Configured Venues (Crossref + DBLP)
         if: ${{ github.event_name == 'schedule' || github.event.inputs.sync_venues == 'true' }}
         run: |
-          python scripts/sync_papers.py --source venues --days 365 --no-embed
+          DAYS="${{ github.event.inputs.days || '365' }}"
+          VENUE_HITS=100
+          if [ "$DAYS" -gt 400 ] 2>/dev/null; then
+            VENUE_HITS=500
+          fi
+          python scripts/sync_papers.py --source venues --days "$DAYS" --venue-hits "$VENUE_HITS" --no-embed
 
       - name: Build missing local vector embeddings
         run: |
