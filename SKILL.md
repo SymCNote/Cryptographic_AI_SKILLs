@@ -7,8 +7,8 @@ description: Search, filter, and concisely summarize cryptography and security p
 
 Use this skill whenever the user asks to:
 1. Search, discover, filter, or summarize cryptography / cybersecurity research papers (**Full Search Mode**);
-2. Look up related papers from the local cache and briefly explain a concept, technique, or key point **while reading/analyzing a paper** (whenever the user explicitly states they want to search/check papers or the cache, **In-Reading Contextual Mode**);
-3. Pull or push the shared GitHub Release paper cache from any project.
+2. Read the local paper cache during **paper reading, technical analysis, research discussions, or writing** whenever the user explicitly states they want to check/search papers or the cache (**Contextual Cache Lookup Mode**);
+3. Configure local cache path, pull the latest shared GitHub Release cache, or manually push cache when explicitly requested.
 
 ## Cross-Project Execution Rule (Important!)
 This skill may be invoked from **any workspace or conversation**, where the current working directory (CWD) is NOT this skill's directory.
@@ -27,14 +27,14 @@ This skill may be invoked from **any workspace or conversation**, where the curr
 
 ## Mode Selection (Choose Based on User Intent)
 
-### Mode 1: In-Reading Contextual Lookup & Explanation (读论文时按需查库解释)
-**Trigger**: The user is reading, discussing, or analyzing a paper/concept, asks about a specific key point or technique in natural language, **and explicitly states they want to check/search papers or the cache** (e.g., “帮我查下论文库里关于 strong key bridge 的相关内容并解释一下”, “查一下缓存里有没有类似 parallel partition 的工作，简单解释”).
-- **Do NOT interrupt with the 9-field form.**
+### Mode 1: Contextual Cache Lookup & Explanation (读论文 / 分析 / 讨论时按需读取缓存)
+**Trigger**: During paper reading, technical analysis, research discussion, or related-work brainstorming, the user asks about a concept, method, or key point in natural language **and explicitly states they want to check/search papers or the cache** (e.g., “帮我查下缓存里关于 strong key bridge 的论文并解释一下”, “讨论到这里，查一下论文库里有没有类似 parallel partition 的做法”).
+- **Do NOT interrupt with the 7-field form.**
 - Immediately extract 2–3 focused English cryptographic query groups from the user's natural-language question.
 - Query the local cache directly via `search_papers.py` with `--span "all"` (unless user specifies a timeframe), `--exclude-venues arxiv` (unless user wants arXiv), `--mode hybrid`, `--limit 10`.
-- **Output concisely for reading flow**:
-  1. **关键点解释**（2–5 句话）：结合命中的缓存论文摘要，直接回答并解释用户询问的概念、技术思路或与当前论文的关联；
-  2. **相关文献参考**（Top 3–5 篇最相关，按相关度排序）：每篇给出 `[Title](exact-url)` + 来源/年份/等级 + 1–2 句与该关键点的直接关联说明。
+- **Output concisely for the ongoing discussion**:
+  1. **关键点解释 / 分析支撑**（2–5 句话）：结合命中的缓存论文摘要，直接回答并解释用户询问的概念、技术思路或与当前讨论的关联；
+  2. **相关文献参考**（Top 3–5 篇最相关，按相关度排序）：每篇给出 `[Title](exact-url)` + 来源/年份/等级 + 1–2 句与当前讨论点的直接关联说明。
   3. 严格遵守防幻觉原则：所有结论与引用均来自实际检索到的摘要，不编造细节。
 
 ### Mode 2: Full Paper Search (完整格式化检索)
@@ -47,7 +47,7 @@ All fields accept **free-form natural language** (Chinese, English, or mixed). N
 ### Case A — User has NOT provided a search target yet
 (e.g., user says “查论文” / “帮我搜论文” / “开始检索” without topic or keywords)
 
-**Do NOT search yet.** Automatically present the following **clean, comment-free copyable form** with defaults, and place all field explanations **outside/below** the code block:
+**Do NOT search yet.** Automatically present the following **clean, comment-free 7-field copyable form** with defaults, and place all field explanations **outside/below** the code block:
 
 ```yaml
 - Target (keywords): 
@@ -57,8 +57,6 @@ All fields accept **free-form natural language** (Chinese, English, or mixed). N
 - Limit: none
 - Expand: auto
 - Live-arXiv: off
-- Cache-Path: default
-- Push-Cache: ask
 ```
 
 Field notes (display directly below the copyable block, never inside it):
@@ -69,17 +67,16 @@ Field notes (display directly below the copyable block, never inside it):
 - **Limit**：`none`（不限制，按相关度排全量输出）或具体数字如 `10`（默认 `none`）
 - **Expand**：`auto`（自动解析并扩展 2–3 组英文专业词）/ `strict`（仅按原词精确查）
 - **Live-arXiv**：`off` / `auto` / `on`（默认 `off`）
-- **Cache-Path**：可选自定义本地缓存路径（默认读取 `config/local.yaml` 或 `~/.cache/crypto-paper-search/papers.db`）
-- **Push-Cache**：搜索完成后是否将更新的缓存推送到 GitHub Release：`ask`（询问）/ `yes` / `no`
+
+> **First-time local cache setup only**: Check whether `<SKILL_DIR>/config/local.yaml` exists. Only on the very first run when `config/local.yaml` is missing, add one short line below the notes asking if the user wants to customize their local cache directory (default `~/.cache/crypto-paper-search/papers.db`). Once configured, never ask for `Cache-Path` again during searches.
 
 ### Case B — User HAS provided a target (either via the form or casual natural language)
-- Fill any omitted fields with the exact defaults above (`Span: 3 months`, `Sources: all except arXiv`, `Rank: all`, `Limit: none`, `Expand: auto`, `Live-arXiv: off`, `Cache-Path: default`, `Push-Cache: ask`).
+- Fill any omitted fields with the exact defaults above (`Span: 3 months`, `Sources: all except arXiv`, `Rank: all`, `Limit: none`, `Expand: auto`, `Live-arXiv: off`).
 - **Flexible Parsing Rule**:
   - For `Target`: if the user writes a natural-language sentence (e.g., “和 rectangle key recovery 相关的对 tweakable block cipher 相关的内容”), automatically decompose it into core English cryptographic concepts (e.g., `rectangle attack`, `key recovery`, `tweakable block cipher`, `related-tweakey`) before constructing query groups.
   - For `Sources`: naturally interpret expressions like `all except arXiv`, `排除arXiv`, `只要顶会和ePrint`, `只看期刊` into `--venues`, `--exclude-venues`, and `--venue-types`.
   - For `Span` & `Limit`: naturally interpret `近三个月` → `3 months`, `不限制` / `无` / `none` → `--limit 0`.
-- If the user provided a custom `Cache-Path`, pass `--db "<Cache-Path>"` to every script call (and optionally save it with `python scripts/cache_github.py config --cache-path "<Cache-Path>"` if they ask to remember it).
-- Proceed directly to Step 1–5 and echo the resolved parameters in the output header so the user can easily tweak any field in a follow-up turn.
+- Proceed directly to Step 1–4 and echo the resolved parameters in the output header so the user can easily tweak any field in a follow-up turn.
 
 ### Anytime GitHub Cache Commands
 - Whenever the user asks to **pull all shared cache from GitHub** (e.g., “从 GitHub 拉取最新缓存” / “同步组内缓存”):
@@ -184,12 +181,6 @@ Always sort the final selected papers **by relevance descending** (highest relev
 
 ### Anti-Hallucination Rules
 - Every URL MUST come verbatim from the script output; never guess or fabricate URLs.
-- Base the 3–5 sentence summary strictly on the retrieved title and abstract. If a DBLP-only record has no abstract, write “仅获取到书目元数据（无摘要），暂不展开内容总结” instead of inventing details.
+- Base the 3–5 sentence summary strictly on the retrieved title and abstract. If a record has no abstract, write “仅获取到书目元数据（无摘要），暂不展开内容总结” instead of inventing details.
 
----
-
-## Step 5: Optional Post-Search Cache Push to GitHub Release
-After presenting the formatted search results:
-- If `Push-Cache: yes`: run `python scripts/cache_github.py push` (with `--db` if custom) and report the upload status.
-- If `Push-Cache: ask` (default) **and** new papers were synced or cached during this search: add one concise closing line asking whether the user would like to push the updated local cache to GitHub Release (`cache-latest`).
-- If `Push-Cache: no`: skip pushing without asking.
+*(Note: Because GitHub Actions automatically maintains the shared `cache-latest` Release, do NOT prompt to push cache after normal searches. Only run `cache_github.py push` when the user explicitly asks to push cache.)*

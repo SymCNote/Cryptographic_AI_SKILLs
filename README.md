@@ -14,14 +14,14 @@
 2. 将仓库挂载/链接到全局 Skills 目录（如 Antigravity 的 ~/.gemini/config/skills/crypto-paper-search），确保以后在任意新项目和新对话中都能自动识别并跨目录调用；
 3. 运行 scripts/cache_github.py config 配置默认仓库 SymCNote/Cryptographic_Paper_Searching（以及我指定的本地缓存路径，如不指定则用默认路径），并执行 scripts/cache_github.py pull --replace 从 GitHub Release (cache-latest) 拉取最新共享文献缓存；
 4. 完成后验证 scripts/sync_status.py，确保以下功能全部可用：
-   - 完整检索：说“查论文”时弹出纯净可复制的 9 字段默认表单（框外附字段说明），支持中英文自然语言解析、同义词扩展、BM25+向量混合检索及 3–5 句简要总结；
-   - 读论文按需查库解释：我在分析/阅读论文时，针对某个关键点用自然语言提问并声明需要去查论文/查缓存，不弹大表单，直接查本地缓存并围绕关键点给出精简解释与相关文献链接；
-   - 随时拉取/推送缓存：任意项目里说“拉取最新论文缓存”即可更新本地库，检索后按需选择是否 push 到 GitHub Release。
+   - 完整检索：说“查论文”时弹出纯净可复制的 7 字段默认表单（框外附字段说明），支持中英文自然语言解析、同义词扩展、BM25+向量混合检索及 3–5 句简要总结；
+   - 读论文 / 分析 / 讨论时随时读取缓存：我在读论文、做文献分析、方案讨论或调研写作时，只要自然语言提问并声明需要去查论文/查缓存，不弹大表单，直接读取本地 cache 中的相关论文并结合上下文给出精简解释与文献链接；
+   - 随时拉取云端缓存：任意项目里说“拉取最新论文缓存”即可从 GitHub Release (cache-latest) 更新本地底库。
 ```
 
 > **日常高频口令速查**（配好后在任意对话中直接说）：
-> - `查论文` → 弹出纯净可复制表单，进行完整专题检索
-> - `读论文时问某概念 + “帮我查下论文缓存并稍微解释”` → 不弹表单，直接查库并结合上下文精简解释
+> - `查论文` → 弹出 7 字段纯净可复制表单，进行完整专题检索
+> - `读论文 / 做分析 / 讨论时问某关键点 + “帮我查下论文缓存并稍微解释”` → 不弹表单，直接读取本地 cache 里的论文并结合上下文解释
 > - `拉取最新论文缓存` → 一键从 GitHub Release (`cache-latest`) 同步云端最新底库到本地
 
 ---
@@ -35,7 +35,7 @@
 - **既省 Token 又准确**：
   - **自然语言与查询扩展**：支持中英文自然语言随意描述需求，Agent 自动拆解并扩展为 2–3 组英文专业词，一次批量查并去重。
   - **混合检索**：本地 SQLite **FTS5 (BM25) + `sqlite-vec` 语义向量 (`BAAI/bge-small-en-v1.5`, ONNX 离线免 PyTorch)** 双路 RRF 融合，离线/无模型时自动降级为 BM25。
-  - **双模式输出**：专题检索输出“带原文链接 Title + 3–5 句话简要总结”；读论文按需查库则直接围绕关键点精简解释并附文献链接，不打断阅读节奏。
+  - **双模式输出**：专题检索输出“带原文链接 Title + 3–5 句话简要总结”；在**读论文、做其他分析或研究讨论**时，也可随时按需读取本地 cache 中的论文，直接围绕关键点精简解释并附文献链接，不打断思路。
 
 ---
 
@@ -113,7 +113,7 @@ python scripts/sync_status.py
   New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini\config\skills" | Out-Null
   cmd /c mklink /J "$env:USERPROFILE\.gemini\config\skills\crypto-paper-search" "<你的仓库本地绝对路径>"
   ```
-- **在对话中直接说“查论文”**：Agent 会自动弹出纯净可复制的默认表单（框外附说明）：
+- **在对话中直接说“查论文”**：Agent 会自动弹出 7 字段纯净可复制的默认表单（框外附说明；本地缓存路径仅在首次未配置时询问一次）：
   ```yaml
   - Target (keywords): 
   - Span: 3 months
@@ -122,10 +122,9 @@ python scripts/sync_status.py
   - Limit: none
   - Expand: auto
   - Live-arXiv: off
-  - Cache-Path: default
-  - Push-Cache: ask
   ```
-  说明（位于复制框外）：`Target` 支持中英文自然语言描述；`Span` 支持 `7d/2w/3m/2y/2024-2026/all`；`Sources` 支持 `all / all except arXiv / 排除xxx / 指定会议期刊`；`Limit` 默认 `none`（不限制，按相关度排）；`Expand` 支持 `auto/strict`；`Live-arXiv` 默认 `off`；`Cache-Path` 可自定义本地缓存路径；`Push-Cache` 支持 `ask/yes/no`。
+  说明（位于复制框外）：`Target` 支持中英文自然语言描述；`Span` 支持 `7d/2w/3m/2y/2024-2026/all`；`Sources` 支持 `all / all except arXiv / 排除xxx / 指定会议期刊`；`Limit` 默认 `none`（不限制，按相关度排）；`Expand` 支持 `auto/strict`；`Live-arXiv` 默认 `off`。
+- **在读论文、做分析或讨论时随时读取本地 cache**：无需填表，只要在自然语言提问中声明需要查论文/查缓存，Agent 就会直接从本地 cache 检索相关论文并结合当前上下文给出简要解释与原文链接。
 - **也可以直接在终端测试混合检索**：
   ```bash
   python scripts/search_papers.py --queries "differential-like" "differential cryptanalysis" "parallel partition" --span "3 months" --exclude-venues arxiv --limit 0 --format markdown
