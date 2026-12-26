@@ -46,6 +46,23 @@ python scripts/cache_github.py pull
 python scripts/cache_github.py push
 ```
 
+#### 如何将本地缓存 Push 到 GitHub Release（首次认证说明）
+`cache_github.py push` 通过 GitHub Release API 上传 `papers-cache.db.gz`（不会写入 Git 代码分支），支持以下 **3 种方式**（任选其一）：
+
+- **方式 1：使用 Personal Access Token（推荐，跨平台通用）**
+  1. 在 GitHub 右上角头像 → `Settings` → `Developer settings` → `Personal access tokens` 生成一个 Token（经典 Token 勾选 `repo`，Fine-grained Token 给目标仓库开 `Contents: Read and write`）。
+  2. 在终端设置环境变量后推送（Windows PowerShell）：
+     ```powershell
+     $env:GITHUB_TOKEN="你的_github_token"
+     python scripts/cache_github.py push
+     ```
+     *(如需长期免输，可运行一次 `setx GITHUB_TOKEN "你的_github_token"` 后重开终端。macOS/Linux 使用 `export GITHUB_TOKEN="你的_github_token"`。)*
+- **方式 2：使用 GitHub CLI (`gh`)**
+  1. 安装 [GitHub CLI](https://cli.github.com/) 并执行一次 `gh auth login`；
+  2. 之后直接运行 `python scripts/cache_github.py push`，脚本会自动调用 `gh` 上传。
+- **方式 3：免本地 Token，直接用云端 GitHub Actions 刷新缓存**
+  - 打开仓库的 **Actions** → **Update Shared Paper Cache** → 点击 **Run workflow**，云端会自动同步并覆盖更新 `cache-latest` Release（每天 02:00 UTC 也会自动定时执行）。
+
 如果仓库里还没有 Release 缓存，也可以直接本地拉取官方接口：
 
 ```bash
