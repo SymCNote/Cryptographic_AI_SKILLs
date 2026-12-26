@@ -1,27 +1,53 @@
 # Crypto Paper Search Skill (密码学与安全文献检索 Skill)
 
-一套面向密码学与网络空间安全研究小组、可通过 Git 直接分享的 **Agent Skill + 本地混合检索工具**。
-
-## 核心特点
-- **全正规机器访问接口**：
-  - **IACR ePrint**：官方 OAI-PMH 增量同步 + 官方 RSS
-  - **arXiv**：官方 Atom API（本地缓存 `cs.CR` + 支持 `--live-arxiv` 跨领域实时补查）
-  - **核心会议与期刊**：官方 Crossref API（按 ISSN）+ 官方 DBLP API（覆盖 19 个密码学核心会议 + 16 本期刊）
-- **权威分级内置**：[config/venues.yaml](config/venues.yaml) 严格录入 **CACR 2025 / CCF 2026 / ICORE 2026** 分级，支持按等级筛选，并为未来扩展周报功能预留结构。
-- **既省 Token 又准确**：
-  - **查询扩展**：Agent 自动将检索词扩展为 2–3 组英文同义词/专业术语，一次批量查并去重。
-  - **混合检索**：本地 SQLite **FTS5 (BM25) + `sqlite-vec` 语义向量 (`BAAI/bge-small-en-v1.5`, ONNX 离线免 PyTorch)** 双路 RRF 融合，离线/无模型时自动降级为 BM25。
-  - **精简输出**：带原文链接的 Title + **3–5 句话简要内容总结**（基于标题与摘要，不下载整篇 PDF）。
+一套面向密码学与网络空间安全研究的、可通过 Git 直接分发与复用的 **Agent Skill + 本地混合检索工具**。
 
 ---
 
-## 组员 3 步快速上手
+## 新项目 / 新环境一键接入（直接复制提示词给 AI Agent）
+
+在任意新项目或新电脑打开 AI 客户端（如 Antigravity / Claude Code / Cursor），把下面这段提示词直接发给 Agent，即可自动完成克隆、依赖安装、全局 Skill 注册和最新缓存拉取：
+
+```text
+请帮我接入并配置密码学文献检索 Skill（仓库：https://github.com/SymCNote/Cryptographic_Paper_Searching.git）：
+1. 将该仓库克隆到本机固定目录（如 D:\Tools\Cryptographic_Paper_Searching 或 ~/tools/Cryptographic_Paper_Searching），在仓库内创建 Python 虚拟环境（.venv）并执行 pip install -e . 安装依赖；
+2. 将仓库挂载/链接到全局 Skills 目录（如 Antigravity 的 ~/.gemini/config/skills/crypto-paper-search），确保以后在任意新项目和新对话中都能自动识别并跨目录调用；
+3. 运行 scripts/cache_github.py config 配置默认仓库 SymCNote/Cryptographic_Paper_Searching（以及我指定的本地缓存路径，如不指定则用默认路径），并执行 scripts/cache_github.py pull --replace 从 GitHub Release (cache-latest) 拉取最新共享文献缓存；
+4. 完成后验证 scripts/sync_status.py，确保以下功能全部可用：
+   - 完整检索：说“查论文”时弹出纯净可复制的 9 字段默认表单（框外附字段说明），支持中英文自然语言解析、同义词扩展、BM25+向量混合检索及 3–5 句简要总结；
+   - 读论文按需查库解释：我在分析/阅读论文时，针对某个关键点用自然语言提问并声明需要去查论文/查缓存，不弹大表单，直接查本地缓存并围绕关键点给出精简解释与相关文献链接；
+   - 随时拉取/推送缓存：任意项目里说“拉取最新论文缓存”即可更新本地库，检索后按需选择是否 push 到 GitHub Release。
+```
+
+> **日常高频口令速查**（配好后在任意对话中直接说）：
+> - `查论文` → 弹出纯净可复制表单，进行完整专题检索
+> - `读论文时问某概念 + “帮我查下论文缓存并稍微解释”` → 不弹表单，直接查库并结合上下文精简解释
+> - `拉取最新论文缓存` → 一键从 GitHub Release (`cache-latest`) 同步云端最新底库到本地
+
+---
+
+## 核心特点
+- **全正规机器访问接口**：
+  - **IACR ePrint**：官方 OAI-PMH 增量/全量同步 + 官方 RSS
+  - **arXiv**：官方 Atom API（本地缓存 `cs.CR` + 支持 `--live-arxiv` 跨领域实时补查）
+  - **核心会议与期刊**：官方 Crossref API（按 ISSN）、OpenAlex API 与 Semantic Scholar 批量摘要/会议名补全（覆盖 19 个密码学核心会议 + 16 本期刊）
+- **权威分级内置**：[config/venues.yaml](config/venues.yaml) 严格录入 **CACR 2025 / CCF 2026 / ICORE 2026** 分级，支持按等级筛选，并为未来扩展周报功能预留结构。
+- **既省 Token 又准确**：
+  - **自然语言与查询扩展**：支持中英文自然语言随意描述需求，Agent 自动拆解并扩展为 2–3 组英文专业词，一次批量查并去重。
+  - **混合检索**：本地 SQLite **FTS5 (BM25) + `sqlite-vec` 语义向量 (`BAAI/bge-small-en-v1.5`, ONNX 离线免 PyTorch)** 双路 RRF 融合，离线/无模型时自动降级为 BM25。
+  - **双模式输出**：专题检索输出“带原文链接 Title + 3–5 句话简要总结”；读论文按需查库则直接围绕关键点精简解释并附文献链接，不打断阅读节奏。
+
+---
+
+## 手动 3 步快速上手
 
 ### 1. 克隆仓库并安装依赖
 需要 Python 3.10+。
 
 **方式 A（标准 Python venv，Windows PowerShell）：**
 ```powershell
+git clone https://github.com/SymCNote/Cryptographic_Paper_Searching.git
+cd Cryptographic_Paper_Searching
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e .
@@ -32,15 +58,15 @@ pip install -e .
 uv sync
 ```
 
-### 2. 配置本地缓存路径与初始化（支持从 GitHub 一键拉取全组缓存）
-数据默认保存在本机 `~/.cache/crypto-paper-search/papers.db`（不会污染 Git 仓库），你也可以随时自定义本地保存位置：
+### 2. 配置本地缓存路径与初始化（支持从 GitHub 一键拉取缓存）
+数据默认保存在本机 `~/.cache/crypto-paper-search/papers.db`（不会污染 Git 仓库），也可以随时自定义本地保存位置：
 
 ```bash
 # 可选：自定义本地缓存路径与 GitHub 仓库（保存到本地 config/local.yaml，不进 Git）
-python scripts/cache_github.py config --cache-path "D:\research\crypto_cache.db" --repo "owner/repo"
+python scripts/cache_github.py config --cache-path "D:\Antigravity\paper_cache" --repo "SymCNote/Cryptographic_Paper_Searching"
 
-# 随时从 GitHub Release (cache-latest) 拉取全组共享缓存（自动安全合并，不丢本地已有记录）
-python scripts/cache_github.py pull
+# 随时从 GitHub Release (cache-latest) 拉取最新共享缓存（首次建议加 --replace 直接复用云端预计算向量；日常默认自动安全合并）
+python scripts/cache_github.py pull --replace
 
 # 搜索/同步后，随时可选地将本地最新缓存推送到 GitHub Release
 python scripts/cache_github.py push
@@ -61,7 +87,7 @@ python scripts/cache_github.py push
   1. 安装 [GitHub CLI](https://cli.github.com/) 并执行一次 `gh auth login`；
   2. 之后直接运行 `python scripts/cache_github.py push`，脚本会自动调用 `gh` 上传。
 - **方式 3：免本地 Token，直接用云端 GitHub Actions 刷新缓存**
-  - 打开仓库的 **Actions** → **Update Shared Paper Cache** → 点击 **Run workflow**，云端会自动同步并覆盖更新 `cache-latest` Release（每天 02:00 UTC 也会自动定时执行）。
+  - 打开仓库的 **Actions** → **Update Shared Paper Cache** → 点击 **Run workflow**（可自定义 `days`，如 `180` 或 `3650` 拉近 10 年），云端会自动同步并覆盖更新 `cache-latest` Release（每天 02:00 UTC 也会自动定时增量刷新）。
 
 如果仓库里还没有 Release 缓存，也可以直接本地拉取官方接口：
 
@@ -72,49 +98,53 @@ python scripts/sync_papers.py --source eprint --days 180
 # 同步最近 200 篇 arXiv cs.CR
 python scripts/sync_papers.py --source arxiv --arxiv-max 200
 
-# 可选：同步核心会议与期刊近一年元数据（Crossref + DBLP）
+# 可选：同步核心会议与期刊近一年元数据
 python scripts/sync_papers.py --source venues --days 365
 ```
-
-> **云端自动更新**：仓库内置 [.github/workflows/update-cache.yml](.github/workflows/update-cache.yml)，推到 GitHub 后每天自动定时同步并刷新 `cache-latest` Release，也支持在 GitHub Actions 页面一键手动触发。
 
 查看本地缓存状态：
 ```bash
 python scripts/sync_status.py
 ```
 
-### 3. 在 AI 客户端里作为 Skill 使用（或命令行直接搜）
-- 将本仓库目录添加到你的 AI 客户端（Antigravity / Claude Code / Cursor 等）的 Skills 目录，或在当前工作区直接对话：
-  - **直接说“帮我搜论文”**：Agent 会自动弹出带默认值的格式化填写表单：
-    ```yaml
-    - Target (keywords): 
-    - Span: 3 months
-    - Sources: all except arXiv
-    - Rank: all
-    - Limit: none
-    - Expand: auto
-    - Live-arXiv: off
-    - Cache-Path: default
-    - Push-Cache: ask
-    ```
-    说明（位于复制框外）：`Target` 支持中英文自然语言描述；`Span` 支持 `7d/2w/3m/2y/2024-2026/all`；`Sources` 支持 `all / all except arXiv / 排除xxx / 指定会议期刊`；`Limit` 默认 `none`（不限制，按相关度排）；`Expand` 支持 `auto/strict`；`Live-arXiv` 默认 `off`；`Cache-Path` 可自定义本地缓存路径；`Push-Cache` 支持 `ask/yes/no`。
-  - **也可以直接带关键词提问**：未填项自动套用默认值，并在结果顶部回显。
-- 也可以直接在终端测试混合检索（支持 `--span` 精确时间跨度过滤）：
+### 3. 注册为全局 Skill 并使用（或命令行直接搜）
+- **全局挂载（Windows PowerShell，任意新项目自动生效）**：
+  ```powershell
+  New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini\config\skills" | Out-Null
+  cmd /c mklink /J "$env:USERPROFILE\.gemini\config\skills\crypto-paper-search" "<你的仓库本地绝对路径>"
+  ```
+- **在对话中直接说“查论文”**：Agent 会自动弹出纯净可复制的默认表单（框外附说明）：
+  ```yaml
+  - Target (keywords): 
+  - Span: 3 months
+  - Sources: all except arXiv
+  - Rank: all
+  - Limit: none
+  - Expand: auto
+  - Live-arXiv: off
+  - Cache-Path: default
+  - Push-Cache: ask
+  ```
+  说明（位于复制框外）：`Target` 支持中英文自然语言描述；`Span` 支持 `7d/2w/3m/2y/2024-2026/all`；`Sources` 支持 `all / all except arXiv / 排除xxx / 指定会议期刊`；`Limit` 默认 `none`（不限制，按相关度排）；`Expand` 支持 `auto/strict`；`Live-arXiv` 默认 `off`；`Cache-Path` 可自定义本地缓存路径；`Push-Cache` 支持 `ask/yes/no`。
+- **也可以直接在终端测试混合检索**：
   ```bash
-  python scripts/search_papers.py --queries "differential-like" "differential cryptanalysis" "parallel partition" --span "6 months" --limit 10 --format markdown
+  python scripts/search_papers.py --queries "differential-like" "differential cryptanalysis" "parallel partition" --span "3 months" --exclude-venues arxiv --limit 0 --format markdown
   ```
 
 ---
 
 ## 目录说明
 ```text
-├── SKILL.md                  # Agent Skill 核心操作手册（查询扩展、混合检索、输出规范）
+├── SKILL.md                  # Agent Skill 核心操作手册（跨项目执行、双模式检索、输出规范）
 ├── config/venues.yaml        # 权威会议/期刊清单与 CACR 2025 / CCF 2026 / ICORE 2026 分级
+├── .github/workflows/
+│   └── update-cache.yml      # GitHub Actions 每日增量更新与手动回溯构建共享缓存
 ├── scripts/
 │   ├── venues.py             # 配置与排序工具
-│   ├── db.py                 # SQLite FTS5 + sqlite-vec 向量索引与缓存层
-│   ├── sync_papers.py        # 正规接口增量同步（ePrint / arXiv / Crossref / DBLP）
-│   ├── search_papers.py      # 批量查询扩展 + BM25/向量混合检索 + 跨领域实时 arXiv 补查
-│   └── sync_status.py        # 缓存与同步状态检查
+│   ├── db.py                 # SQLite FTS5 + sqlite-vec 向量索引与本地配置层
+│   ├── sync_papers.py        # 正规接口增量/全量同步（ePrint / arXiv / Crossref）
+│   ├── search_papers.py      # 批量查询扩展 + BM25/向量混合检索 + 自动摘要补全
+│   ├── cache_github.py       # 本地缓存路径配置 & GitHub Release pull/push 工具
+│   └── sync_status.py        # 缓存覆盖范围与同步状态检查
 └── pyproject.toml            # 项目依赖声明
 ```
