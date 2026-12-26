@@ -5,13 +5,40 @@ description: Search, filter, and concisely summarize cryptography and security p
 
 # Cryptography & Security Paper Search Skill
 
-Use this skill whenever the user asks to search, discover, filter, organize, or summarize cryptography / cybersecurity research papers (including ePrint, arXiv, and the configured CACR/CCF/CORE conferences & journals).
+Use this skill whenever the user asks to:
+1. Search, discover, filter, or summarize cryptography / cybersecurity research papers (**Full Search Mode**);
+2. Look up related papers from the local cache and briefly explain a concept, technique, or key point **while reading/analyzing a paper** (whenever the user explicitly states they want to search/check papers or the cache, **In-Reading Contextual Mode**);
+3. Pull or push the shared GitHub Release paper cache from any project.
+
+## Cross-Project Execution Rule (Important!)
+This skill may be invoked from **any workspace or conversation**, where the current working directory (CWD) is NOT this skill's directory.
+- Let `<SKILL_DIR>` be the directory containing this `SKILL.md` file (e.g., `D:\Antigravity\OnLLM` or `~/.gemini/config/skills/crypto-paper-search`).
+- **Always** invoke the Python interpreter and scripts relative to `<SKILL_DIR>`:
+  - Windows: `<SKILL_DIR>\.venv\Scripts\python.exe <SKILL_DIR>\scripts\<script>.py ...`
+  - macOS/Linux: `<SKILL_DIR>/.venv/bin/python <SKILL_DIR>/scripts/<script>.py ...`
+  - Fallback if `.venv` is absent: `uv run --project <SKILL_DIR> python <SKILL_DIR>/scripts/<script>.py ...` or system `python`.
+- Never assume `scripts/` exists in the user's current project directory.
 
 ## Authoritative Scope & Rankings
-- Venue list and rankings live in `config/venues.yaml` (strictly derived from **CACR 2025**, **CCF 2026**, and **ICORE 2026**).
-- Never guess or invent CACR/CCF/CORE grades; always report the exact values returned by `scripts/search_papers.py`.
+- Venue list and rankings live in `<SKILL_DIR>/config/venues.yaml` (strictly derived from **CACR 2025**, **CCF 2026**, and **ICORE 2026**).
+- Never guess or invent CACR/CCF/CORE grades; always report the exact values returned by `search_papers.py`.
 
 ---
+
+## Mode Selection (Choose Based on User Intent)
+
+### Mode 1: In-Reading Contextual Lookup & Explanation (读论文时按需查库解释)
+**Trigger**: The user is reading, discussing, or analyzing a paper/concept, asks about a specific key point or technique in natural language, **and explicitly states they want to check/search papers or the cache** (e.g., “帮我查下论文库里关于 strong key bridge 的相关内容并解释一下”, “查一下缓存里有没有类似 parallel partition 的工作，简单解释”).
+- **Do NOT interrupt with the 9-field form.**
+- Immediately extract 2–3 focused English cryptographic query groups from the user's natural-language question.
+- Query the local cache directly via `search_papers.py` with `--span "all"` (unless user specifies a timeframe), `--exclude-venues arxiv` (unless user wants arXiv), `--mode hybrid`, `--limit 10`.
+- **Output concisely for reading flow**:
+  1. **关键点解释**（2–5 句话）：结合命中的缓存论文摘要，直接回答并解释用户询问的概念、技术思路或与当前论文的关联；
+  2. **相关文献参考**（Top 3–5 篇最相关，按相关度排序）：每篇给出 `[Title](exact-url)` + 来源/年份/等级 + 1–2 句与该关键点的直接关联说明。
+  3. 严格遵守防幻觉原则：所有结论与引用均来自实际检索到的摘要，不编造细节。
+
+### Mode 2: Full Paper Search (完整格式化检索)
+**Trigger**: The user initiates a dedicated literature search (e.g., “查论文”, “帮我搜论文”, or submits the search form).
 
 ## Step 0: Flexible & Interactive Input Prompting (Auto-Form + Natural Language)
 
