@@ -40,13 +40,13 @@ This skill may be invoked from **any workspace or conversation**, where the curr
 
 ### Mode 2: On-Demand Single-Paper Deep Read (点名精读单篇论文细节)
 **Trigger**: ONLY when the user **explicitly names a specific paper** (e.g., “精读第 1 篇 / 查一下 `eprint:2026/3535` 的攻击轮数和复杂度表格 / 看看这篇文章第 3 节怎么建模的”).
-- **NEVER** run `fetch_paper.py` automatically during normal multi-paper searches (to keep normal searches ultra-fast and token-efficient).
-- Step A: First inspect outline or search target keywords inside the PDF:
+- **NEVER** auto-download remote PDFs.
+- Step A: Run `fetch_paper.py` to check if the paper is already parsed locally (or get its clickable links):
   ```bash
   <SKILL_DIR>/.venv/Scripts/python.exe <SKILL_DIR>/scripts/fetch_paper.py "eprint:2026/3535" --outline --query "Table" "RECTANGLE" "complexity"
   ```
-- Step B: Only if needed, fetch specific pages (`--pages "1-2,14"`) rather than dumping the whole paper.
-- If a remote host restricts automated PDF download (HTTP 403), do NOT bypass it—share the official PDF URL with the user and tell them they can download it and pass `--local-pdf "<path>"`.
+- If `status == "link_only"`, **do NOT attempt to download the PDF**—present the clickable paper URL and PDF URL directly so the user can open/download it, and let them know they can pass the local PDF path (`--local-pdf "<path>"`) if they want section/table extraction.
+- If the user provides a local PDF path (or it was already cached), pass `--local-pdf "<path>"` and inspect `--outline` / `--query` / `--pages "1-2,14"` rather than dumping the whole paper.
 - Always cite exact page numbers in your explanation, and never fabricate numbers not present in the extracted text.
 
 ### Mode 3: Full Paper Search (完整格式化检索)

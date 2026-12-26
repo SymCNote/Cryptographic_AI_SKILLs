@@ -16,7 +16,7 @@
 4. 完成后验证 scripts/sync_status.py，确保以下功能全部可用：
    - 完整检索：说“查论文”时弹出纯净可复制的 7 字段默认表单（框外附字段说明），支持中英文自然语言解析、同义词扩展、BM25+向量混合检索及 3–5 句简要总结；
    - 读论文 / 分析 / 讨论时随时读取缓存：我在读论文、做文献分析、方案讨论或调研写作时，只要自然语言提问并声明需要去查论文/查缓存，不弹大表单，直接读取本地 cache 中的相关论文并结合上下文给出精简解释与文献链接；
-   - 按需单篇精读（不默认触发）：当我明确点名某篇论文（如 `eprint:2026/3535`）要查攻击轮数、复杂度表格或具体章节时，按需调用 scripts/fetch_paper.py 抽取大纲与目标页/片段；
+   - 按需单篇精读（不自动下载远端 PDF）：当我明确点名某篇论文（如 `eprint:2026/3535`）时，先给出可点击的原文/PDF 链接；若我提供了本地下载好的 PDF 路径，再调用 scripts/fetch_paper.py --local-pdf 抽取大纲与目标页/片段；
    - 随时拉取云端缓存：任意项目里说“拉取最新论文缓存”即可从 GitHub Release (cache-latest) 更新本地底库。
 ```
 
@@ -129,10 +129,12 @@ python scripts/sync_status.py
   ```
   说明（位于复制框外）：`Target` 支持中英文自然语言描述；`Span` 支持 `7d/2w/3m/2y/2024-2026/all`；`Sources` 支持 `all / all except arXiv / 排除xxx / 指定会议期刊`；`Limit` 默认 `none`（不限制，按相关度排）；`Expand` 支持 `auto/strict`；`Live-arXiv` 默认 `off`。
 - **在读论文、做分析或讨论时随时读取本地 cache**：无需填表，只要在自然语言提问中声明需要查论文/查缓存，Agent 就会直接从本地 cache 检索相关论文并结合当前上下文给出简要解释与原文链接。
-- **按需单篇精读（命令行示例，仅点名某篇时使用）**：
+- **按需单篇精读（不自动下载远端 PDF）**：
   ```bash
-  # 查看论文章节大纲并检索关键词所在页码片段（自动提取文本缓存并清理原 PDF）
-  python scripts/fetch_paper.py "eprint:2026/3535" --outline --query "RECTANGLE" "Table"
+  # 未提供本地 PDF 时：直接返回可点击的原文与 PDF 链接（不发网络下载请求）
+  python scripts/fetch_paper.py "eprint:2026/3535"
+  # 自行下载到本地后：解析大纲并检索关键词所在页码片段（自动缓存纯文本）
+  python scripts/fetch_paper.py "eprint:2026/3535" --local-pdf "D:\Downloads\3535.pdf" --outline --query "RECTANGLE" "Table"
   # 仅读取指定页码
   python scripts/fetch_paper.py "eprint:2026/3535" --pages "1-2"
   ```
