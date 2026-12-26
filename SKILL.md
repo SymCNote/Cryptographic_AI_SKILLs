@@ -8,7 +8,8 @@ description: Search, filter, and concisely summarize cryptography and security p
 Use this skill whenever the user asks to:
 1. Search, discover, filter, or summarize cryptography / cybersecurity research papers (**Full Search Mode**);
 2. Read the local paper cache during **paper reading, technical analysis, research discussions, or writing** whenever the user explicitly states they want to check/search papers or the cache (**Contextual Cache Lookup Mode**);
-3. Configure local cache path, pull the latest shared GitHub Release cache, or manually push cache when explicitly requested.
+3. Deep-read a **specific named paper** on demand (e.g., extracting exact attack rounds, complexity tables, lemmas, or section details via `fetch_paper.py`, **On-Demand Single-Paper Deep Read Mode**);
+4. Configure local cache path, pull the latest shared GitHub Release cache, or manually push cache when explicitly requested.
 
 ## Cross-Project Execution Rule (Important!)
 This skill may be invoked from **any workspace or conversation**, where the current working directory (CWD) is NOT this skill's directory.
@@ -37,7 +38,18 @@ This skill may be invoked from **any workspace or conversation**, where the curr
   2. **相关文献参考**（Top 3–5 篇最相关，按相关度排序）：每篇给出 `[Title](exact-url)` + 来源/年份/等级 + 1–2 句与当前讨论点的直接关联说明。
   3. 严格遵守防幻觉原则：所有结论与引用均来自实际检索到的摘要，不编造细节。
 
-### Mode 2: Full Paper Search (完整格式化检索)
+### Mode 2: On-Demand Single-Paper Deep Read (点名精读单篇论文细节)
+**Trigger**: ONLY when the user **explicitly names a specific paper** (e.g., “精读第 1 篇 / 查一下 `eprint:2026/3535` 的攻击轮数和复杂度表格 / 看看这篇文章第 3 节怎么建模的”).
+- **NEVER** run `fetch_paper.py` automatically during normal multi-paper searches (to keep normal searches ultra-fast and token-efficient).
+- Step A: First inspect outline or search target keywords inside the PDF:
+  ```bash
+  <SKILL_DIR>/.venv/Scripts/python.exe <SKILL_DIR>/scripts/fetch_paper.py "eprint:2026/3535" --outline --query "Table" "RECTANGLE" "complexity"
+  ```
+- Step B: Only if needed, fetch specific pages (`--pages "1-2,14"`) rather than dumping the whole paper.
+- If a remote host restricts automated PDF download (HTTP 403), do NOT bypass it—share the official PDF URL with the user and tell them they can download it and pass `--local-pdf "<path>"`.
+- Always cite exact page numbers in your explanation, and never fabricate numbers not present in the extracted text.
+
+### Mode 3: Full Paper Search (完整格式化检索)
 **Trigger**: The user initiates a dedicated literature search (e.g., “查论文”, “帮我搜论文”, or submits the search form).
 
 ## Step 0: Flexible & Interactive Input Prompting (Auto-Form + Natural Language)

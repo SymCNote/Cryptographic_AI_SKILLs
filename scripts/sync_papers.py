@@ -277,76 +277,99 @@ def sync_journal_crossref(
     client: httpx.Client,
     venue: dict[str, Any],
     from_date: str,
-    rows: int = 50,
+    rows: int = 100,
 ) -> list[dict[str, Any]]:
+    """Fetch journal articles via official Crossref API with cursor pagination.
+
+    When rows <= 0, paginates through all records from `from_date` (up to safety cap 5000).
+    """
     issns = venue.get("issn") or []
     if not issns:
         return []
     records: list[dict[str, Any]] = []
     seen_dois: set[str] = set()
-    for issn in issns[:1]:  # primary ISSN is usually sufficient and avoids duplicate calls
-        url = CROSSREF_API_URL.format(issn=issn)
-        params = {
-            "filter": f"from-pub-date:{from_date}",
-            "rows": str(rows),
-            "sort": "published",
-            "order": "desc",
-        }
-        try:
-            resp = client.get(url, params=params, timeout=30.0)
-            if resp.status_code == 404:
-                continue
-            resp.raise_for_status()
-            data = resp.json()
-        except Exception as exc:
-            print(f"[warn] Crossref failed for {venue['name']} ({issn}): {exc}", file=sys.stderr)
-            continue
+    max_items = 5000 if rows <= 0 else rows
+    page_size = min(200, max_items)
 
-        for item in data.get("message", {}).get("items", []):
-            doi = (item.get("DOI") or "").strip()
-            if not doi or doi in seen_dois:
-                continue
-            seen_dois.add(doi)
-            titles = item.get("title") or []
-            title = clean_text(titles[0] if titles else "")
-            if not title:
-                continue
-            authors_list = []
-            for a in item.get("author", []) or []:
-                full = f"{a.get('given', '')} {a.get('family', '')}".strip()
-                if full:
-                    authors_list.append(full)
-            abstract = clean_text(item.get("abstract", ""))
-            date_parts = (
-                item.get("published-online", {}).get("date-parts")
-                or item.get("published-print", {}).get("date-parts")
-                or item.get("created", {}).get("date-parts")
-                or [[None]]
-            )
-            parts = date_parts[0] if date_parts else []
-            year = parts[0] if len(parts) >= 1 and parts[0] else None
-            month = parts[1] if len(parts) >= 2 and parts[1] else 1
-            day = parts[2] if len(parts) >= 3 and parts[2] else 1
-            pub_date = f"{year:04d}-{month:02d}-{day:02d}" if year else ""
-            item_url = item.get("URL") or f"https://doi.org/{doi}"
-            records.append(
-                {
-                    "paper_id": f"doi:{doi.lower()}",
-                    "source": "crossref",
-                    "venue_id": venue["id"],
-                    "venue_name": venue["name"],
-                    "venue_type": "journal",
-                    "title": title,
-                    "authors": ", ".join(authors_list),
-                    "abstract": abstract,
-                    "year": year,
-                    "published_date": pub_date,
-                    "url": item_url,
-                    "pdf_url": "",
-                    "categories": venue["id"],
-                }
-            )
-        time.sleep(0.4)
+    for issn in issns[:1]:  # primary ISSN avoids duplicate calls
+        url = CROSSREF_API_URL.format(issn=issn)
+        cursor = "*"
+        while len(records) < max_items:
+            params = {
+                "filter": f"from-pub-date:{from_date}",
+                "rows": str(min(page_size, max_items - len(records))),
+                "sort": "published",
+                "order": "desc",
+                "cursor": cursor,
+                "mailto": "crypto-paper-search-skill@users.noreply.github.com",
+            }
+            try:
+                resp = client.get(url, params=params, timeout=30.0)
+                if resp.status_code == 404:
+                    break
+                resp.raise_for_status()
+                data = resp.json()
+            except Exception as exc:
+                print(f"[warn] Crossref failed for {venue['name']} ({issn}): {exc}", file=sys.stderr)
+                break
+
+            msg = data.get("message", {})
+            items = msg.get("items", []) or []
+            if not items:
+                break
+
+            for item in items:
+                doi = (item.get("DOI") or "").strip()
+                if not doi or doi in seen_dois:
+                    continue
+                seen_dois.add(doi)
+                titles = item.get("title") or []
+                title = clean_text(titles[0] if titles else "")
+                if not title:
+                    continue
+                authors_list = []
+                for a in item.get("author", []) or []:
+                    full = f"{a.get('given', '')} {a.get('family', '')}".strip()
+                    if full:
+                        authors_list.append(full)
+                abstract = clean_text(item.get("abstract", ""))
+                date_parts = (
+                    item.get("published-online", {}).get("date-parts")
+                    or item.get("published-print", {}).get("date-parts")
+                    or item.get("created", {}).get("date-parts")
+                    or [[None]]
+                )
+                parts = date_parts[0] if date_parts else []
+                year = parts[0] if len(parts) >= 1 and parts[0] else None
+                month = parts[1] if len(parts) >= 2 and parts[1] else 1
+                day = parts[2] if len(parts) >= 3 and parts[2] else 1
+                pub_date = f"{year:04d}-{month:02d}-{day:02d}" if year else ""
+                item_url = item.get("URL") or f"https://doi.org/{doi}"
+                records.append(
+                    {
+                        "paper_id": f"doi:{doi.lower()}",
+                        "source": "crossref",
+                        "venue_id": venue["id"],
+                        "venue_name": venue["name"],
+                        "venue_type": "journal",
+                        "title": title,
+                        "authors": ", ".join(authors_list),
+                        "abstract": abstract,
+                        "year": year,
+                        "published_date": pub_date,
+                        "url": item_url,
+                        "pdf_url": "",
+                        "categories": venue["id"],
+                    }
+                )
+                if len(records) >= max_items:
+                    break
+
+            next_cursor = msg.get("next-cursor")
+            if not next_cursor or next_cursor == cursor or len(items) < min(page_size, max_items):
+                break
+            cursor = next_cursor
+            time.sleep(0.3)
     return records
 
 
@@ -471,7 +494,7 @@ def main() -> None:
         "--venue-hits",
         type=int,
         default=100,
-        help="Max recent papers per venue for Crossref/DBLP (default: 100).",
+        help="Max recent papers per venue for Crossref (0 = full cursor pagination up to 5000, default: 100).",
     )
     parser.add_argument(
         "--no-embed",

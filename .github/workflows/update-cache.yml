@@ -53,13 +53,13 @@ jobs:
           python scripts/sync_papers.py --source eprint --days "$DAYS" $FORCE_FLAG --no-embed
           python scripts/sync_papers.py --source arxiv --arxiv-max 200 --no-embed
 
-      - name: Sync Configured Venues (Crossref + DBLP)
+      - name: Sync Configured Venues (Crossref Cursor Pagination)
         if: ${{ github.event_name == 'schedule' || github.event.inputs.sync_venues == 'true' }}
         run: |
           DAYS="${{ github.event.inputs.days || '365' }}"
           VENUE_HITS=100
           if [ "$DAYS" -gt 400 ] 2>/dev/null; then
-            VENUE_HITS=500
+            VENUE_HITS=0
           fi
           python scripts/sync_papers.py --source venues --days "$DAYS" --venue-hits "$VENUE_HITS" --no-embed
 

@@ -16,12 +16,14 @@
 4. 完成后验证 scripts/sync_status.py，确保以下功能全部可用：
    - 完整检索：说“查论文”时弹出纯净可复制的 7 字段默认表单（框外附字段说明），支持中英文自然语言解析、同义词扩展、BM25+向量混合检索及 3–5 句简要总结；
    - 读论文 / 分析 / 讨论时随时读取缓存：我在读论文、做文献分析、方案讨论或调研写作时，只要自然语言提问并声明需要去查论文/查缓存，不弹大表单，直接读取本地 cache 中的相关论文并结合上下文给出精简解释与文献链接；
+   - 按需单篇精读（不默认触发）：当我明确点名某篇论文（如 `eprint:2026/3535`）要查攻击轮数、复杂度表格或具体章节时，按需调用 scripts/fetch_paper.py 抽取大纲与目标页/片段；
    - 随时拉取云端缓存：任意项目里说“拉取最新论文缓存”即可从 GitHub Release (cache-latest) 更新本地底库。
 ```
 
 > **日常高频口令速查**（配好后在任意对话中直接说）：
 > - `查论文` → 弹出 7 字段纯净可复制表单，进行完整专题检索
 > - `读论文 / 做分析 / 讨论时问某关键点 + “帮我查下论文缓存并稍微解释”` → 不弹表单，直接读取本地 cache 里的论文并结合上下文解释
+> - `精读 eprint:2026/3535，查一下它的攻击轮数和复杂度表格` → 按需抓取单篇 PDF 关键页并带页码引用回答
 > - `拉取最新论文缓存` → 一键从 GitHub Release (`cache-latest`) 同步云端最新底库到本地
 
 ---
@@ -30,12 +32,14 @@
 - **全正规机器访问接口**：
   - **IACR ePrint**：官方 OAI-PMH 增量/全量同步 + 官方 RSS
   - **arXiv**：官方 Atom API（本地缓存 `cs.CR` + 支持 `--live-arxiv` 跨领域实时补查）
-  - **核心会议与期刊**：官方 Crossref API（按 ISSN）、OpenAlex API 与 Semantic Scholar 批量摘要/会议名补全（覆盖 19 个密码学核心会议 + 16 本期刊）
+  - **核心会议与期刊**：官方 Crossref API（按 ISSN + `cursor=*` 游标分页，支持 10 年全量同步）、OpenAlex API 与 Semantic Scholar 批量摘要/会议名补全，覆盖以下 **19 个密码学核心会议 + 16 本期刊**：
+    - **19 个会议**：CRYPTO、EUROCRYPT、ASIACRYPT、ESORICS、FSE、PKC、FC、CT-RSA、Inscrypt、PQCrypto、SAC、ACNS、ACISP、ISC、CANS、Indocrypt、ICISC、Africacrypt、ICICS
+    - **16 本期刊**：Journal of Cryptology、IEEE Transactions on Information Theory (TIT)、IEEE Transactions on Information Forensics and Security (TIFS)、Science China Information Sciences (SCIS)、Designs, Codes and Cryptography (DCC)、IET Information Security、Information Processing Letters (IPL)、密码学报 (JCR)、Computers & Security、Journal of Information Security and Applications (JISA)、IACR Communications in Cryptology (IACR CiC)、Cryptography and Communications (CCDS)、软件学报、计算机学报、电子学报、IACR Transactions on Symmetric Cryptology (ToSC)
 - **权威分级内置**：[config/venues.yaml](config/venues.yaml) 严格录入 **CACR 2025 / CCF 2026 / ICORE 2026** 分级，支持按等级筛选，并为未来扩展周报功能预留结构。
 - **既省 Token 又准确**：
   - **自然语言与查询扩展**：支持中英文自然语言随意描述需求，Agent 自动拆解并扩展为 2–3 组英文专业词，一次批量查并去重。
   - **混合检索**：本地 SQLite **FTS5 (BM25) + `sqlite-vec` 语义向量 (`BAAI/bge-small-en-v1.5`, ONNX 离线免 PyTorch)** 双路 RRF 融合，离线/无模型时自动降级为 BM25。
-  - **双模式输出**：专题检索输出“带原文链接 Title + 3–5 句话简要总结”；在**读论文、做其他分析或研究讨论**时，也可随时按需读取本地 cache 中的论文，直接围绕关键点精简解释并附文献链接，不打断思路。
+  - **三模式输出**：专题检索输出“带原文链接 Title + 3–5 句话简要总结”；在**读论文、做其他分析或研究讨论**时，可随时按需读取本地 cache 中的论文精简解释；**点名某篇具体论文**时，再按需通过 `fetch_paper.py` 抽取 PDF 大纲或指定页/关键词片段，平时 0 额外开销。
 
 ---
 
@@ -125,6 +129,13 @@ python scripts/sync_status.py
   ```
   说明（位于复制框外）：`Target` 支持中英文自然语言描述；`Span` 支持 `7d/2w/3m/2y/2024-2026/all`；`Sources` 支持 `all / all except arXiv / 排除xxx / 指定会议期刊`；`Limit` 默认 `none`（不限制，按相关度排）；`Expand` 支持 `auto/strict`；`Live-arXiv` 默认 `off`。
 - **在读论文、做分析或讨论时随时读取本地 cache**：无需填表，只要在自然语言提问中声明需要查论文/查缓存，Agent 就会直接从本地 cache 检索相关论文并结合当前上下文给出简要解释与原文链接。
+- **按需单篇精读（命令行示例，仅点名某篇时使用）**：
+  ```bash
+  # 查看论文章节大纲并检索关键词所在页码片段（自动提取文本缓存并清理原 PDF）
+  python scripts/fetch_paper.py "eprint:2026/3535" --outline --query "RECTANGLE" "Table"
+  # 仅读取指定页码
+  python scripts/fetch_paper.py "eprint:2026/3535" --pages "1-2"
+  ```
 - **也可以直接在终端测试混合检索**：
   ```bash
   python scripts/search_papers.py --queries "differential-like" "differential cryptanalysis" "parallel partition" --span "3 months" --exclude-venues arxiv --limit 0 --format markdown
@@ -141,8 +152,9 @@ python scripts/sync_status.py
 ├── scripts/
 │   ├── venues.py             # 配置与排序工具
 │   ├── db.py                 # SQLite FTS5 + sqlite-vec 向量索引与本地配置层
-│   ├── sync_papers.py        # 正规接口增量/全量同步（ePrint / arXiv / Crossref）
+│   ├── sync_papers.py        # 正规接口增量/全量同步（ePrint OAI-PMH/RSS、arXiv、Crossref 游标分页）
 │   ├── search_papers.py      # 批量查询扩展 + BM25/向量混合检索 + 自动摘要补全
+│   ├── fetch_paper.py        # 按需单篇 PDF 文本提取与大纲/关键词/指定页精读（带本地文本缓存）
 │   ├── cache_github.py       # 本地缓存路径配置 & GitHub Release pull/push 工具
 │   └── sync_status.py        # 缓存覆盖范围与同步状态检查
 └── pyproject.toml            # 项目依赖声明
