@@ -1,0 +1,386 @@
+# Authoritative Cryptography & Security Venues Configuration
+# Rankings strictly derived from:
+# - CACR 2025 (中国密码学会推荐学术刊物和国际会议目录 2025年9月)
+# - CCF 2026 (中国计算机学会推荐国际学术会议和期刊目录 2026年)
+# - ICORE 2026 (CORE Conference Ranking 2026)
+
+metadata:
+  cacr_version: "2025"
+  ccf_version: "2026"
+  core_version: "ICORE2026"
+  note: "Pre-structured for both interactive paper search and future weekly digest reports."
+
+preprints:
+  - id: eprint
+    name: "IACR ePrint"
+    full_name: "IACR Cryptology ePrint Archive"
+    type: preprint
+    cacr: "—"
+    ccf: "—"
+    core: "—"
+    homepage: "https://eprint.iacr.org/"
+    recent_url: "https://eprint.iacr.org/days/7"
+    feeds:
+      oai_pmh: "https://eprint.iacr.org/oai"
+      rss: "https://eprint.iacr.org/rss/rss.xml"
+
+  - id: arxiv
+    name: "arXiv"
+    full_name: "arXiv (cs.CR + on-demand cross-domain)"
+    type: preprint
+    cacr: "—"
+    ccf: "—"
+    core: "—"
+    homepage: "https://arxiv.org/list/cs.CR/recent"
+    feeds:
+      api: "https://export.arxiv.org/api/query"
+      default_categories:
+        - "cs.CR"
+
+conferences:
+  - id: crypto
+    name: "CRYPTO"
+    full_name: "International Cryptology Conference"
+    type: conference
+    cacr: "A"
+    ccf: "A"
+    core: "A*"
+    dblp_key: "conf/crypto"
+    homepage: "https://crypto.iacr.org/"
+
+  - id: eurocrypt
+    name: "EUROCRYPT"
+    full_name: "International Conference on the Theory and Applications of Cryptographic Techniques"
+    type: conference
+    cacr: "A"
+    ccf: "A"
+    core: "A*"
+    dblp_key: "conf/eurocrypt"
+    homepage: "https://eurocrypt.iacr.org/"
+
+  - id: asiacrypt
+    name: "ASIACRYPT"
+    full_name: "Annual International Conference on the Theory and Application of Cryptology and Information Security"
+    type: conference
+    cacr: "A"
+    ccf: "B"
+    core: "A"
+    dblp_key: "conf/asiacrypt"
+    homepage: "https://asiacrypt.iacr.org/"
+
+  - id: esorics
+    name: "ESORICS"
+    full_name: "European Symposium on Research in Computer Security"
+    type: conference
+    cacr: "B"
+    ccf: "B"
+    core: "A"
+    dblp_key: "conf/esorics"
+    homepage: "https://esorics.org/"
+
+  - id: fse
+    name: "FSE"
+    full_name: "Fast Software Encryption"
+    type: conference
+    cacr: "B"
+    ccf: "B"
+    core: "B"
+    dblp_key: "conf/fse"
+    homepage: "https://fse.iacr.org/"
+
+  - id: pkc
+    name: "PKC"
+    full_name: "International Conference on Practice and Theory in Public Key Cryptography"
+    type: conference
+    cacr: "B"
+    ccf: "B"
+    core: "B"
+    dblp_key: "conf/pkc"
+    homepage: "https://pkc.iacr.org/"
+
+  - id: fc
+    name: "FC"
+    full_name: "Financial Cryptography and Data Security"
+    type: conference
+    cacr: "B"
+    ccf: "C"
+    core: "A"
+    dblp_key: "conf/fc"
+    homepage: "https://ifca.ai/"
+
+  - id: ct-rsa
+    name: "CT-RSA"
+    full_name: "The Cryptographers' Track at the RSA Conference"
+    type: conference
+    cacr: "B"
+    ccf: "C"
+    core: "B"
+    dblp_key: "conf/ctrsa"
+    homepage: "https://www.rsaconference.com/"
+
+  - id: inscrypt
+    name: "Inscrypt"
+    full_name: "International Conference on Information Security and Cryptology"
+    type: conference
+    cacr: "B"
+    ccf: "C"
+    core: "National: China"
+    dblp_key: "conf/cisc"
+
+  - id: pqcrypto
+    name: "PQCrypto"
+    full_name: "International Conference on Post-Quantum Cryptography"
+    type: conference
+    cacr: "B"
+    ccf: "—"
+    core: "C"
+    dblp_key: "conf/pqcrypto"
+    homepage: "https://pqcrypto.org/"
+
+  - id: sac
+    name: "SAC"
+    full_name: "Selected Areas in Cryptography"
+    type: conference
+    cacr: "C"
+    ccf: "C"
+    core: "B"
+    dblp_key: "conf/sacrypt"
+    homepage: "https://sacworkshop.org/"
+
+  - id: acns
+    name: "ACNS"
+    full_name: "International Conference on Applied Cryptography and Network Security"
+    type: conference
+    cacr: "C"
+    ccf: "C"
+    core: "B"
+    dblp_key: "conf/acns"
+
+  - id: acisp
+    name: "ACISP"
+    full_name: "Australasia Conference on Information Security and Privacy"
+    type: conference
+    cacr: "C"
+    ccf: "C"
+    core: "Australasian B"
+    dblp_key: "conf/acisp"
+
+  - id: isc
+    name: "ISC"
+    full_name: "Information Security Conference"
+    type: conference
+    cacr: "C"
+    ccf: "C"
+    core: "C"
+    dblp_key: "conf/isw"
+
+  - id: cans
+    name: "CANS"
+    full_name: "International Conference on Cryptology and Network Security"
+    type: conference
+    cacr: "C"
+    ccf: "—"
+    core: "B"
+    dblp_key: "conf/cans"
+
+  - id: indocrypt
+    name: "Indocrypt"
+    full_name: "International Conference on Cryptology in India"
+    type: conference
+    cacr: "C"
+    ccf: "—"
+    core: "National: India"
+    dblp_key: "conf/indocrypt"
+
+  - id: icisc
+    name: "ICISC"
+    full_name: "International Conference on Information Security and Cryptology"
+    type: conference
+    cacr: "C"
+    ccf: "—"
+    core: "National: Korea"
+    dblp_key: "conf/icisc"
+
+  - id: africacrypt
+    name: "Africacrypt"
+    full_name: "International Conference on Cryptology in Africa"
+    type: conference
+    cacr: "C"
+    ccf: "—"
+    core: "—"
+    dblp_key: "conf/africacrypt"
+
+  - id: icics
+    name: "ICICS"
+    full_name: "International Conference on Information and Communications Security"
+    type: conference
+    cacr: "—"
+    ccf: "C"
+    core: "C"
+    dblp_key: "conf/icics"
+
+journals:
+  - id: joc
+    name: "Journal of Cryptology"
+    full_name: "Journal of Cryptology"
+    type: journal
+    cacr: "A"
+    ccf: "A"
+    core: "—"
+    dblp_key: "journals/joc"
+    issn: ["0933-2790", "1432-1378"]
+    homepage: "https://link.springer.com/journal/145"
+
+  - id: tit
+    name: "TIT"
+    full_name: "IEEE Transactions on Information Theory"
+    type: journal
+    cacr: "A"
+    ccf: "A"
+    core: "—"
+    dblp_key: "journals/tit"
+    issn: ["0018-9448", "1557-9654"]
+    homepage: "https://ieeexplore.ieee.org/xpl/RecentIssue.jsp?punumber=18"
+
+  - id: tifs
+    name: "TIFS"
+    full_name: "IEEE Transactions on Information Forensics and Security"
+    type: journal
+    cacr: "A"
+    ccf: "A"
+    core: "—"
+    dblp_key: "journals/tifs"
+    issn: ["1556-6013", "1556-6021"]
+    homepage: "https://ieeexplore.ieee.org/xpl/RecentIssue.jsp?punumber=10206"
+
+  - id: scis
+    name: "Science China Information Sciences"
+    full_name: "Science China Information Sciences"
+    type: journal
+    cacr: "B"
+    ccf: "A"
+    core: "—"
+    dblp_key: "journals/chinaf"
+    issn: ["1674-733X", "1869-1919"]
+    homepage: "https://link.springer.com/journal/11432"
+
+  - id: dcc
+    name: "DCC"
+    full_name: "Designs, Codes and Cryptography"
+    type: journal
+    cacr: "B"
+    ccf: "B"
+    core: "—"
+    dblp_key: "journals/dcc"
+    issn: ["0925-1022", "1573-7586"]
+    homepage: "https://link.springer.com/journal/10623"
+
+  - id: iet-ifs
+    name: "IET Information Security"
+    full_name: "IET Information Security"
+    type: journal
+    cacr: "B"
+    ccf: "C"
+    core: "—"
+    dblp_key: "journals/iet-ifs"
+    issn: ["1751-8709", "1751-8717"]
+
+  - id: ipl
+    name: "IPL"
+    full_name: "Information Processing Letters"
+    type: journal
+    cacr: "B"
+    ccf: "C"
+    core: "—"
+    dblp_key: "journals/ipl"
+    issn: ["0020-0190", "1872-6119"]
+
+  - id: jcr
+    name: "密码学报"
+    full_name: "Journal of Cryptologic Research (密码学报)"
+    type: journal
+    cacr: "B"
+    ccf: "—"
+    core: "—"
+    issn: ["2095-7025"]
+    homepage: "http://www.jcr.cacrnet.org.cn/"
+
+  - id: compsec
+    name: "Computers & Security"
+    full_name: "Computers & Security"
+    type: journal
+    cacr: "C"
+    ccf: "B"
+    core: "—"
+    dblp_key: "journals/compsec"
+    issn: ["0167-4048", "1872-6208"]
+
+  - id: jisa
+    name: "JISA"
+    full_name: "Journal of Information Security and Applications"
+    type: journal
+    cacr: "C"
+    ccf: "C"
+    core: "—"
+    dblp_key: "journals/istr"
+    issn: ["2214-2126", "2214-2134"]
+
+  - id: cic
+    name: "IACR CiC"
+    full_name: "IACR Communications in Cryptology"
+    type: journal
+    cacr: "C"
+    ccf: "—"
+    core: "—"
+    dblp_key: "journals/cic"
+    issn: ["3006-5496"]
+    homepage: "https://cic.iacr.org/"
+
+  - id: ccds
+    name: "Cryptography and Communications"
+    full_name: "Cryptography and Communications - Discrete Structures, Boolean Functions and Sequences"
+    type: journal
+    cacr: "C"
+    ccf: "—"
+    core: "—"
+    dblp_key: "journals/ccds"
+    issn: ["1936-2447", "1936-2455"]
+    homepage: "https://link.springer.com/journal/12095"
+
+  - id: jos
+    name: "软件学报"
+    full_name: "Journal of Software (软件学报)"
+    type: journal
+    cacr: "C"
+    ccf: "—"
+    core: "—"
+    issn: ["1000-9825"]
+
+  - id: cjc
+    name: "计算机学报"
+    full_name: "Chinese Journal of Computers (计算机学报)"
+    type: journal
+    cacr: "C"
+    ccf: "—"
+    core: "—"
+    issn: ["0254-4164"]
+
+  - id: aes
+    name: "电子学报"
+    full_name: "Acta Electronica Sinica (电子学报)"
+    type: journal
+    cacr: "C"
+    ccf: "—"
+    core: "—"
+    issn: ["0372-2112"]
+
+  - id: tosc
+    name: "ToSC"
+    full_name: "IACR Transactions on Symmetric Cryptology"
+    type: journal
+    cacr: "—"
+    ccf: "—"
+    core: "—"
+    dblp_key: "journals/tosc"
+    issn: ["2519-173X"]
+    homepage: "https://tosc.iacr.org/"

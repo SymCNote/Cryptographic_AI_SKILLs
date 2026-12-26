@@ -1,0 +1,168 @@
+---
+name: crypto-paper-search
+description: Search, filter, and concisely summarize cryptography and security papers from official machine-readable interfaces (IACR ePrint OAI-PMH/RSS, arXiv Atom API, Crossref, DBLP) using local SQLite FTS5 + sqlite-vec hybrid search, structured input/output forms, and authoritative CACR 2025 / CCF 2026 / ICORE 2026 rankings.
+---
+
+# Cryptography & Security Paper Search Skill
+
+Use this skill whenever the user asks to search, discover, filter, organize, or summarize cryptography / cybersecurity research papers (including ePrint, arXiv, and the configured CACR/CCF/CORE conferences & journals).
+
+## Authoritative Scope & Rankings
+- Venue list and rankings live in `config/venues.yaml` (strictly derived from **CACR 2025**, **CCF 2026**, and **ICORE 2026**).
+- Never guess or invent CACR/CCF/CORE grades; always report the exact values returned by `scripts/search_papers.py`.
+
+---
+
+## Step 0: Flexible & Interactive Input Prompting (Auto-Form + Natural Language)
+
+All fields accept **free-form natural language** (Chinese, English, or mixed). Never reject or nitpick user phrasing—always infer intent and map it cleanly to parameters.
+
+### Case A — User has NOT provided a search target yet
+(e.g., user says “查论文” / “帮我搜论文” / “开始检索” without topic or keywords)
+
+**Do NOT search yet.** Automatically present the following **clean, comment-free copyable form** with defaults, and place all field explanations **outside/below** the code block:
+
+```yaml
+- Target (keywords): 
+- Span: 3 months
+- Sources: all except arXiv
+- Rank: all
+- Limit: none
+- Expand: auto
+- Live-arXiv: off
+- Cache-Path: default
+- Push-Cache: ask
+```
+
+Field notes (display directly below the copyable block, never inside it):
+- **Target (keywords)**（必填）：支持关键词或自然语言描述，如“和 rectangle key recovery 相关的 tweakable block cipher 论文”
+- **Span**：支持 `7d` / `2w` / `3m` / `2y` / `2024-2026` / `all` 或自然语言如“近半年”（默认 `3 months`）
+- **Sources**：可选 `all` / `all except arXiv` / `eprint` / `conferences` / `journals` / `排除xxx` / 指定会议期刊（默认 `all except arXiv`）
+- **Rank**：可选 `all` / `CACR A,B` / `CCF A`（预印本可按需保留或排除）
+- **Limit**：`none`（不限制，按相关度排全量输出）或具体数字如 `10`（默认 `none`）
+- **Expand**：`auto`（自动解析并扩展 2–3 组英文专业词）/ `strict`（仅按原词精确查）
+- **Live-arXiv**：`off` / `auto` / `on`（默认 `off`）
+- **Cache-Path**：可选自定义本地缓存路径（默认读取 `config/local.yaml` 或 `~/.cache/crypto-paper-search/papers.db`）
+- **Push-Cache**：搜索完成后是否将更新的缓存推送到 GitHub Release：`ask`（询问）/ `yes` / `no`
+
+### Case B — User HAS provided a target (either via the form or casual natural language)
+- Fill any omitted fields with the exact defaults above (`Span: 3 months`, `Sources: all except arXiv`, `Rank: all`, `Limit: none`, `Expand: auto`, `Live-arXiv: off`, `Cache-Path: default`, `Push-Cache: ask`).
+- **Flexible Parsing Rule**:
+  - For `Target`: if the user writes a natural-language sentence (e.g., “和 rectangle key recovery 相关的对 tweakable block cipher 相关的内容”), automatically decompose it into core English cryptographic concepts (e.g., `rectangle attack`, `key recovery`, `tweakable block cipher`, `related-tweakey`) before constructing query groups.
+  - For `Sources`: naturally interpret expressions like `all except arXiv`, `排除arXiv`, `只要顶会和ePrint`, `只看期刊` into `--venues`, `--exclude-venues`, and `--venue-types`.
+  - For `Span` & `Limit`: naturally interpret `近三个月` → `3 months`, `不限制` / `无` / `none` → `--limit 0`.
+- If the user provided a custom `Cache-Path`, pass `--db "<Cache-Path>"` to every script call (and optionally save it with `python scripts/cache_github.py config --cache-path "<Cache-Path>"` if they ask to remember it).
+- Proceed directly to Step 1–5 and echo the resolved parameters in the output header so the user can easily tweak any field in a follow-up turn.
+
+### Anytime GitHub Cache Commands
+- Whenever the user asks to **pull all shared cache from GitHub** (e.g., “从 GitHub 拉取最新缓存” / “同步组内缓存”):
+  ```bash
+  python scripts/cache_github.py pull
+  ```
+  *(Pass `--db "<Cache-Path>"` if a custom local cache path is specified, and `--repo owner/repo` if not yet saved in `config/local.yaml` or git remote.)*
+- Whenever the user asks to **push local cache to GitHub** or **configure local cache path / GitHub repo**:
+  ```bash
+  python scripts/cache_github.py push
+  python scripts/cache_github.py config --cache-path "<path>" --repo "<owner/repo>"
+  ```
+
+---
+
+## Step 1: Check Cache Freshness
+Before searching, check the local cache:
+```bash
+python scripts/sync_status.py --json
+```
+*(If a project `.venv` exists, prefer `.venv/Scripts/python` on Windows or `.venv/bin/python` on macOS/Linux, or `uv run python` if `uv` is installed.)*
+
+- If `total_papers == 0`:
+  - If a GitHub repo is configured (or detectable from `git remote`), first try pulling the shared cache from GitHub Release (`python scripts/cache_github.py pull`); if unavailable, run an initial sync directly:
+  ```bash
+  python scripts/sync_papers.py --source eprint --days 180
+  python scripts/sync_papers.py --source arxiv --arxiv-max 200
+  ```
+- If `last_sync_at` is older than 3 days, run a fast incremental sync (`eprint` + `arxiv`).
+- **Span coverage check**: Always compare `earliest_date` from `sync_status.py --json` against the user's requested `Span`. If the local cache does NOT cover the requested `Span` (e.g., user asks for `5 years` while local cache only starts recently) OR requested conferences/journals are missing, automatically pass `--live-academic --cache-live-academic` to `scripts/search_papers.py` so official DBLP + ePrint OAI + Crossref APIs supplement the full multi-year span and persist results into local cache.
+- When `Limit` is `无` / `unlimited` / `all`, pass `--limit 0` to `scripts/search_papers.py` (and use `--mode bm25` or carefully screen all returned candidates so no genuinely relevant paper is dropped).
+
+---
+
+## Step 2: Query Expansion (`Expand: auto` vs `strict`)
+- **`Expand: auto` (default)**:
+  Expand the user's `Target (keywords)` into **2–3 focused English query groups** covering exact phrases, standard cryptographic synonyms, and abbreviations.
+  - Example for `differential-like, parallel partition`:
+    - Group 1: `"differential-like" OR "parallel partition"`
+    - Group 2: `"differential cryptanalysis" OR "truncated differential"`
+    - Group 3: `"partitioning cryptanalysis" OR "state partitioning"`
+- **`Expand: strict`**:
+  Do NOT expand synonyms; pass the user's exact keywords verbatim to `--queries`.
+
+---
+
+## Step 3: Execute Hybrid Search (BM25 + Local Semantic Vector, Ranked by Relevance)
+Call `scripts/search_papers.py` in a **single batch** with `--queries`, `--span`, `--limit`, and optional filters:
+
+```bash
+python scripts/search_papers.py \
+  --queries "differential-like" "differential cryptanalysis truncated differential" "parallel partition partitioning cryptanalysis" \
+  --span "6 months" \
+  --mode hybrid \
+  --limit 20
+```
+*(Request `limit * 2` candidates from the script when needed so you can screen out irrelevant hits and still present the top `Limit` most relevant papers.)*
+
+Parameter mapping:
+- `Span` → `--span "<value>"` (supports `7d`, `2w`, `6 months`, `2y`, `2024-2026`, `all`)
+- `Sources`:
+  - `all` → omit `--venues`, `--exclude-venues`, and `--venue-types`
+  - `conferences` / `journals` / `preprints` → `--venue-types conference` / `journal` / `preprint`
+  - Specific IDs (e.g. `eprint,crypto,tosc`) → `--venues eprint,crypto,tosc`
+  - Exclusions (e.g. `排除 arXiv` / `exclude arxiv`) → `--exclude-venues arxiv` (automatically disables `--live-arxiv` when `arxiv` is excluded)
+- `Rank`:
+  - `CACR A,B` → `--cacr A,B` (add `--keep-preprints` if the user wants to keep ePrint/arXiv alongside ranked venues)
+  - `CCF A` → `--ccf A`
+- `Live-arXiv`:
+  - `on` → add `--live-arxiv --cache-live-arxiv`
+  - `auto` → add `--live-arxiv --cache-live-arxiv` if local relevant hits are fewer than `Limit`
+  - `off` → omit `--live-arxiv`
+
+---
+
+## Step 4: Formatted Output Specification (Strict)
+
+Always sort the final selected papers **by relevance descending** (highest relevance first) and output using this exact 3-section structure:
+
+```markdown
+## 检索摘要
+- **Target**: `<original keywords>`
+- **Expanded Queries**: `<group 1>` | `<group 2>` | `<group 3>` (or `strict (no expansion)`)
+- **Span**: `<YYYY-MM-DD ~ YYYY-MM-DD>` (`<requested span>`)
+- **Sources / Rank**: `<sources>` · `<rank>` · **Mode**: `Hybrid (BM25 + Vector)` (or `BM25`)
+- **Result**: 召回 `<N>` 篇，按相关度筛选展示 Top `<M>`
+
+---
+
+## 文献列表
+
+1. **[Paper Title](https://exact-url-from-tool)**
+   - **来源**: `<Venue Name>` · **日期**: `<YYYY-MM-DD>` · **等级**: `CACR: X | CCF: Y | CORE: Z` · **ID**: `<paper_id>`
+   - **作者**: `<First 3 authors + et al.>`
+   - **摘要总结**: （3–5 句话简要总结：第 1 句说明研究对象/问题；第 2–3 句说明核心方法或技术思路；第 4–5 句说明主要结果或性能/复杂度改进。）
+
+---
+
+## 简要归类
+- （命中 ≥ 3 篇时附 2–3 句话，按技术路线快速归纳本次检索结果。）
+```
+
+### Anti-Hallucination Rules
+- Every URL MUST come verbatim from the script output; never guess or fabricate URLs.
+- Base the 3–5 sentence summary strictly on the retrieved title and abstract. If a DBLP-only record has no abstract, write “仅获取到书目元数据（无摘要），暂不展开内容总结” instead of inventing details.
+
+---
+
+## Step 5: Optional Post-Search Cache Push to GitHub Release
+After presenting the formatted search results:
+- If `Push-Cache: yes`: run `python scripts/cache_github.py push` (with `--db` if custom) and report the upload status.
+- If `Push-Cache: ask` (default) **and** new papers were synced or cached during this search: add one concise closing line asking whether the user would like to push the updated local cache to GitHub Release (`cache-latest`).
+- If `Push-Cache: no`: skip pushing without asking.
