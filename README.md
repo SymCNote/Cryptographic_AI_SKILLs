@@ -91,7 +91,7 @@ python scripts/cache_github.py push
   1. 安装 [GitHub CLI](https://cli.github.com/) 并执行一次 `gh auth login`；
   2. 之后直接运行 `python scripts/cache_github.py push`，脚本会自动调用 `gh` 上传。
 - **方式 3：免本地 Token，直接用云端 GitHub Actions 刷新缓存**
-  - 打开仓库的 **Actions** → **Update Shared Paper Cache** → 点击 **Run workflow**（可自定义 `days`，如 `180` 或 `3650` 拉近 10 年），云端会自动同步并覆盖更新 `cache-latest` Release（每天 02:00 UTC 也会自动定时增量刷新）。
+  - 打开仓库的 **Actions** → **Update Shared Paper Cache** → 点击 **Run workflow**（可自定义 `days`，如 `180` 或 `3650` 拉近 10 年），云端会自动同步并覆盖更新 `cache-latest` Release（每天北京时间 03:17 / 19:17 UTC 也会自动定时增量刷新）。
 
 如果仓库里还没有 Release 缓存，也可以直接本地拉取官方接口：
 

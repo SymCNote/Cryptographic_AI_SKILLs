@@ -2,8 +2,8 @@ name: Update Shared Paper Cache
 
 on:
   schedule:
-    # Daily at 02:00 UTC (10:00 Beijing Time)
-    - cron: "0 2 * * *"
+    # Daily at 19:17 UTC (03:17 a.m. Beijing Time, off-peak minute)
+    - cron: "17 19 * * *"
   workflow_dispatch:
     inputs:
       days:
