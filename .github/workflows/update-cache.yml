@@ -4,6 +4,8 @@ on:
   schedule:
     # Daily at 19:17 UTC (03:17 a.m. Beijing Time, off-peak minute)
     - cron: "17 19 * * *"
+    # Temporary test trigger: 08:06 UTC (16:06 Beijing Time)
+    - cron: "06 8 * * *"
   workflow_dispatch:
     inputs:
       days:
