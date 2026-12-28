@@ -4,16 +4,14 @@ on:
   schedule:
     # Daily at 19:17 UTC (03:17 a.m. Beijing Time, off-peak minute)
     - cron: "17 19 * * *"
-    # Temporary test trigger: 08:06 UTC (16:06 Beijing Time)
-    - cron: "06 8 * * *"
   workflow_dispatch:
     inputs:
       days:
-        description: "Lookback window in days (e.g. 180)"
+        description: "Lookback window in days (default: 7; use e.g. 3650 for 10-year backfill)"
         required: false
-        default: "180"
+        default: "7"
       sync_venues:
-        description: "Also sync Crossref/DBLP conferences & journals"
+        description: "Also sync Crossref journals"
         type: boolean
         required: false
         default: true
@@ -47,21 +45,23 @@ jobs:
 
       - name: Sync IACR ePrint & arXiv cs.CR
         run: |
-          DAYS="${{ github.event.inputs.days || '180' }}"
-          FORCE_FLAG=""
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            FORCE_FLAG="--force-window"
+          DAYS="${{ github.event.inputs.days || '7' }}"
+          ARXIV_MAX=100
+          if [ "$DAYS" -gt 30 ] 2>/dev/null; then
+            ARXIV_MAX=200
           fi
-          python scripts/sync_papers.py --source eprint --days "$DAYS" $FORCE_FLAG --no-embed
-          python scripts/sync_papers.py --source arxiv --arxiv-max 200 --no-embed
+          python scripts/sync_papers.py --source eprint --days "$DAYS" --force-window --no-embed
+          python scripts/sync_papers.py --source arxiv --arxiv-max "$ARXIV_MAX" --no-embed
 
       - name: Sync Configured Venues (Crossref Cursor Pagination)
         if: ${{ github.event_name == 'schedule' || github.event.inputs.sync_venues == 'true' }}
         run: |
-          DAYS="${{ github.event.inputs.days || '365' }}"
-          VENUE_HITS=100
+          DAYS="${{ github.event.inputs.days || '7' }}"
+          VENUE_HITS=50
           if [ "$DAYS" -gt 400 ] 2>/dev/null; then
             VENUE_HITS=0
+          elif [ "$DAYS" -gt 30 ] 2>/dev/null; then
+            VENUE_HITS=100
           fi
           python scripts/sync_papers.py --source venues --days "$DAYS" --venue-hits "$VENUE_HITS" --no-embed
 
