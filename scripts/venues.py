@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -51,3 +52,71 @@ def get_all_venues(path: Path = DEFAULT_VENUES_PATH) -> list[dict[str, Any]]:
 
 def get_venue_map(path: Path = DEFAULT_VENUES_PATH) -> dict[str, dict[str, Any]]:
     return {v["id"]: v for v in get_all_venues(path)}
+
+
+# Common aliases that appear in ePrint "Publication info" text
+PUB_INFO_ALIASES: dict[str, str] = {
+    "eurocrypt": "eurocrypt",
+    "asiacrypt": "asiacrypt",
+    "crypto": "crypto",
+    "esorics": "esorics",
+    "fse": "fse",
+    "fast software encryption": "fse",
+    "pkc": "pkc",
+    "public key cryptography": "pkc",
+    "financial cryptography": "fc",
+    "ct-rsa": "ct-rsa",
+    "inscrypt": "inscrypt",
+    "pqcrypto": "pqcrypto",
+    "sac": "sac",
+    "selected areas in cryptography": "sac",
+    "acns": "acns",
+    "acisp": "acisp",
+    "isc": "isc",
+    "cans": "cans",
+    "indocrypt": "indocrypt",
+    "icisc": "icisc",
+    "africacrypt": "africacrypt",
+    "icics": "icics",
+    "journal of cryptology": "joc",
+    "j. cryptology": "joc",
+    "ieee transactions on information theory": "tit",
+    "ieee transactions on information forensics and security": "tifs",
+    "tifs": "tifs",
+    "science china information sciences": "scis",
+    "designs, codes and cryptography": "dcc",
+    "iet information security": "iet-ifs",
+    "information processing letters": "ipl",
+    "computers & security": "compsec",
+    "journal of information security and applications": "jisa",
+    "jisa": "jisa",
+    "iacr communications in cryptology": "cic",
+    "communications in cryptology": "cic",
+    "cryptography and communications": "ccds",
+    "transactions on symmetric cryptology": "tosc",
+    "tosc": "tosc",
+}
+
+
+def detect_venue_from_pub_info(
+    pub_info: str,
+    venue_map: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """Match an ePrint 'Publication info' string (e.g. 'SAC 2026', 'CRYPTO 2025') to config/venues.yaml."""
+    if not pub_info:
+        return None
+    vmap = venue_map or get_venue_map()
+    text = pub_info.lower()
+
+    # Check longer / more specific aliases first to avoid 'crypto' matching 'eurocrypt' or 'pqcrypto'
+    for alias in sorted(PUB_INFO_ALIASES.keys(), key=len, reverse=True):
+        vid = PUB_INFO_ALIASES[alias]
+        # Use strict word boundaries; for short acronyms like 'fc' or 'sac', require standalone token
+        if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", text):
+            if vid in vmap:
+                return vmap[vid]
+
+    # Special careful check for 'FC 202x' (Financial Cryptography) so 'RFC' never matches
+    if re.search(r"(?<![a-z0-9])fc\s*['’]?\d{2,4}(?![a-z0-9])", text) and "fc" in vmap:
+        return vmap["fc"]
+    return None

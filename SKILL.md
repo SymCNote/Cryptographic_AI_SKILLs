@@ -177,7 +177,7 @@ Always sort the final selected papers **by relevance descending** (highest relev
 ## 文献列表
 
 1. **[Paper Title](https://exact-url-from-tool)**
-   - **来源**: `<Venue Name>` · **日期**: `<YYYY-MM-DD>` · **等级**: `CACR: X | CCF: Y | CORE: Z` · **ID**: `<paper_id>`
+   - **来源**: `<Venue Name>`（若为 ePrint 且 `published_venue` 或 `publication_info` 非空，追加标注如 `已录用/发表: SAC 2026`）· **日期**: `<YYYY-MM-DD>` · **等级**: `CACR: X | CCF: Y | CORE: Z` · **ID**: `<paper_id>`
    - **作者**: `<First 3 authors + et al.>`
    - **摘要总结**: （3–5 句话简要总结：第 1 句说明研究对象/问题；第 2–3 句说明核心方法或技术思路；第 4–5 句说明主要结果或性能/复杂度改进。）
 

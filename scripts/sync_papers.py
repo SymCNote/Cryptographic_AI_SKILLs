@@ -37,6 +37,26 @@ DBLP_API_URL = "https://dblp.org/search/publ/api"
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
 EPRINT_ID_RE = re.compile(r"(\d{4})/(\d+)")
+EPRINT_PUB_INFO_RE = re.compile(
+    r"Publication\s+info\s*</dt>\s*<dd[^>]*>(.*?)</dd>",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def fetch_eprint_pub_info(client: httpx.Client, url: str) -> str:
+    """Politely extract the 'Publication info' metadata field from an ePrint landing page."""
+    if not url or "eprint.iacr.org/" not in url:
+        return ""
+    try:
+        resp = client.get(url, timeout=15.0)
+        if resp.status_code != 200:
+            return ""
+        m = EPRINT_PUB_INFO_RE.search(resp.text)
+        if not m:
+            return ""
+        return clean_text(m.group(1))
+    except Exception:
+        return ""
 
 
 def clean_text(text: str | None) -> str:
@@ -536,6 +556,11 @@ def main() -> None:
         help="Max recent papers per venue for Crossref (0 = full cursor pagination up to 5000, default: 100).",
     )
     parser.add_argument(
+        "--no-pub-info",
+        action="store_true",
+        help="Skip fetching ePrint 'Publication info' metadata for newly synced papers.",
+    )
+    parser.add_argument(
         "--no-embed",
         action="store_true",
         help="Skip building local vector embeddings after sync.",
@@ -591,6 +616,16 @@ def main() -> None:
                 print(f"[sync] Fetching IACR ePrint via official OAI-PMH from {from_date}...")
                 try:
                     recs = sync_eprint_oai(client, from_date=from_date, max_pages=args.max_pages)
+                    # Politely enrich Publication info for incremental daily/weekly batches (<= 150 papers)
+                    if not args.no_pub_info and 0 < len(recs) <= 150:
+                        enriched_pub = 0
+                        for rec in recs:
+                            pinfo = fetch_eprint_pub_info(client, rec["url"])
+                            if pinfo:
+                                rec["publication_info"] = pinfo
+                                enriched_pub += 1
+                            time.sleep(0.25)
+                        print(f"[sync] ePrint Publication info enriched: {enriched_pub}/{len(recs)}")
                     ins, upd = upsert_papers(conn, recs)
                     update_sync_state(conn, "eprint:oai", cursor_date=today_str, delta_count=ins)
                     print(f"[sync] ePrint OAI-PMH done: fetched={len(recs)}, inserted={ins}, updated={upd}")

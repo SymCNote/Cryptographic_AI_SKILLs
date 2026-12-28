@@ -25,9 +25,10 @@ from sync_papers import (
     USER_AGENT,
     clean_text,
     extract_year,
+    fetch_eprint_pub_info,
     parse_arxiv_feed,
 )
-from venues import get_all_venues, get_venue_map, venue_sort_key
+from venues import detect_venue_from_pub_info, get_all_venues, get_venue_map, venue_sort_key
 
 RRF_K = 60.0
 
@@ -706,6 +707,11 @@ def main() -> None:
         action="store_true",
         help="Persist --live-academic results into local SQLite cache.",
     )
+    parser.add_argument(
+        "--enrich-pub-info",
+        action="store_true",
+        help="Politely fetch ePrint 'Publication info' for returned ePrint hits missing it and cache locally.",
+    )
     parser.add_argument("--format", choices=["json", "markdown"], default="json", help="Output format.")
     parser.add_argument("--db", default="", help="Optional custom SQLite DB path.")
     args = parser.parse_args()
@@ -777,12 +783,62 @@ def main() -> None:
         ).fetchall()
         row_map = {r["id"]: r for r in rows}
 
+        # Build instant offline title index of non-preprint formal venues already in local SQLite
+        formal_rows = conn.execute(
+            "SELECT title, venue_id, venue_name, url FROM papers WHERE venue_type != 'preprint'"
+        ).fetchall()
+        formal_by_title = {normalize_title(fr["title"]): fr for fr in formal_rows}
+
         for rid in ranked_ids:
             r = row_map.get(rid)
             if not r:
                 continue
             seen_paper_ids.add(r["paper_id"])
             vinfo = venue_map.get(r["venue_id"], {})
+            pub_info = r["publication_info"] if "publication_info" in r.keys() else ""
+            published_venue: dict[str, Any] | None = None
+
+            if r["venue_id"] == "eprint":
+                # 1) Match from stored ePrint Publication info
+                if pub_info:
+                    dv = detect_venue_from_pub_info(pub_info, venue_map)
+                    if dv:
+                        published_venue = {
+                            "venue_id": dv["id"],
+                            "venue_name": dv["name"],
+                            "rankings": {
+                                "cacr": dv.get("cacr", "—"),
+                                "ccf": dv.get("ccf", "—"),
+                                "core": dv.get("core", "—"),
+                            },
+                            "source": "eprint_pub_info",
+                        }
+                # 2) Offline cross-match against local formal journals/conferences
+                if published_venue is None:
+                    fhit = formal_by_title.get(normalize_title(r["title"]))
+                    if fhit:
+                        fv = venue_map.get(fhit["venue_id"], {})
+                        published_venue = {
+                            "venue_id": fhit["venue_id"],
+                            "venue_name": fhit["venue_name"],
+                            "published_url": fhit["url"],
+                            "rankings": {
+                                "cacr": fv.get("cacr", "—"),
+                                "ccf": fv.get("ccf", "—"),
+                                "core": fv.get("core", "—"),
+                            },
+                            "source": "local_venue_match",
+                        }
+
+            eff_rankings = (
+                published_venue["rankings"]
+                if published_venue
+                else {
+                    "cacr": vinfo.get("cacr", "—"),
+                    "ccf": vinfo.get("ccf", "—"),
+                    "core": vinfo.get("core", "—"),
+                }
+            )
             abstract = (r["abstract"] or "")[: args.abstract_chars]
             papers_out.append(
                 {
@@ -793,11 +849,9 @@ def main() -> None:
                     "venue_id": r["venue_id"],
                     "venue_name": r["venue_name"],
                     "venue_type": r["venue_type"],
-                    "rankings": {
-                        "cacr": vinfo.get("cacr", "—"),
-                        "ccf": vinfo.get("ccf", "—"),
-                        "core": vinfo.get("core", "—"),
-                    },
+                    "publication_info": pub_info or "",
+                    "published_venue": published_venue,
+                    "rankings": eff_rankings,
                     "year": r["year"],
                     "published_date": r["published_date"] or "",
                     "authors": r["authors"] or "",
@@ -936,6 +990,37 @@ def main() -> None:
                 )
             upsert_papers(conn, to_persist)
 
+    # Optional on-demand enrichment of ePrint 'Publication info' for returned hits
+    if args.enrich_pub_info and papers_out:
+        to_update_pub: list[tuple[str, str]] = []
+        with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=15.0) as client:
+            for p in papers_out:
+                if p.get("venue_id") == "eprint" and not p.get("publication_info"):
+                    pinfo = fetch_eprint_pub_info(client, p.get("url", ""))
+                    if pinfo:
+                        p["publication_info"] = pinfo
+                        to_update_pub.append((pinfo, p["paper_id"]))
+                        dv = detect_venue_from_pub_info(pinfo, venue_map)
+                        if dv:
+                            p["published_venue"] = {
+                                "venue_id": dv["id"],
+                                "venue_name": dv["name"],
+                                "rankings": {
+                                    "cacr": dv.get("cacr", "—"),
+                                    "ccf": dv.get("ccf", "—"),
+                                    "core": dv.get("core", "—"),
+                                },
+                                "source": "eprint_pub_info",
+                            }
+                            p["rankings"] = p["published_venue"]["rankings"]
+                    time.sleep(0.25)
+        if to_update_pub:
+            conn.executemany(
+                "UPDATE papers SET publication_info = ? WHERE paper_id = ?",
+                to_update_pub,
+            )
+            conn.commit()
+
     # Guarantee final results are strictly sorted by relevance score descending
     papers_out.sort(key=lambda x: x["score"], reverse=True)
     if args.limit > 0:
@@ -945,8 +1030,13 @@ def main() -> None:
         for i, p in enumerate(papers_out, start=1):
             r = p["rankings"]
             badges = f"CACR: {r['cacr']} | CCF: {r['ccf']} | CORE: {r['core']}"
+            venue_disp = p["venue_name"]
+            if p.get("published_venue"):
+                venue_disp += f"（已录用/发表: {p['published_venue']['venue_name']}）"
+            elif p.get("publication_info"):
+                venue_disp += f"（{p['publication_info']}）"
             print(f"{i}. **[{p['title']}]({p['url']})**")
-            print(f"   - {p['venue_name']} ({p['year'] or 'N/A'}) · {badges} · `{p['paper_id']}`")
+            print(f"   - {venue_disp} ({p['year'] or 'N/A'}) · {badges} · `{p['paper_id']}`")
             if p["abstract"]:
                 print(f"   - Abstract: {p['abstract'][:400]}...")
             print()

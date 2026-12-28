@@ -129,6 +129,7 @@ def init_schema(conn: sqlite3.Connection, vec_ok: bool) -> None:
             url TEXT NOT NULL,
             pdf_url TEXT DEFAULT '',
             categories TEXT DEFAULT '',
+            publication_info TEXT DEFAULT '',
             fetched_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
@@ -182,6 +183,10 @@ def init_schema(conn: sqlite3.Connection, vec_ok: bool) -> None:
             );
             """
         )
+    # Seamless schema migration for existing DBs lacking publication_info
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(papers)").fetchall()}
+    if "publication_info" not in cols:
+        conn.execute("ALTER TABLE papers ADD COLUMN publication_info TEXT DEFAULT ''")
     conn.commit()
 
 
@@ -201,8 +206,8 @@ def upsert_papers(conn: sqlite3.Connection, records: list[dict[str, Any]]) -> tu
                 INSERT INTO papers (
                     paper_id, source, venue_id, venue_name, venue_type,
                     title, authors, abstract, year, published_date,
-                    url, pdf_url, categories, fetched_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    url, pdf_url, categories, publication_info, fetched_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     rec["paper_id"],
@@ -218,6 +223,7 @@ def upsert_papers(conn: sqlite3.Connection, records: list[dict[str, Any]]) -> tu
                     rec["url"],
                     rec.get("pdf_url", ""),
                     rec.get("categories", ""),
+                    rec.get("publication_info", ""),
                     now,
                     now,
                 ),
@@ -225,6 +231,7 @@ def upsert_papers(conn: sqlite3.Connection, records: list[dict[str, Any]]) -> tu
             inserted += 1
         else:
             new_abstract = rec.get("abstract", "") or existing["abstract"]
+            pub_info = rec.get("publication_info", "")
             conn.execute(
                 """
                 UPDATE papers SET
@@ -239,6 +246,7 @@ def upsert_papers(conn: sqlite3.Connection, records: list[dict[str, Any]]) -> tu
                     url = ?,
                     pdf_url = CASE WHEN ? != '' THEN ? ELSE pdf_url END,
                     categories = CASE WHEN ? != '' THEN ? ELSE categories END,
+                    publication_info = CASE WHEN ? != '' THEN ? ELSE publication_info END,
                     updated_at = ?
                 WHERE paper_id = ?
                 """,
@@ -257,6 +265,8 @@ def upsert_papers(conn: sqlite3.Connection, records: list[dict[str, Any]]) -> tu
                     rec.get("pdf_url", ""),
                     rec.get("categories", ""),
                     rec.get("categories", ""),
+                    pub_info,
+                    pub_info,
                     now,
                     rec["paper_id"],
                 ),
