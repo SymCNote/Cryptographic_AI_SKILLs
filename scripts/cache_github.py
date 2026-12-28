@@ -164,36 +164,46 @@ def cmd_pull(args: argparse.Namespace) -> None:
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    api_url = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
-    print(f"[pull] 正在检查 GitHub Release: {repo} ({tag})...")
+    direct_url = f"https://github.com/{repo}/releases/download/{tag}/{ASSET_NAME}"
+    print(f"[pull] 正在拉取 GitHub Release: {repo} ({tag})...")
 
-    with httpx.Client(headers=headers, follow_redirects=True, timeout=60.0) as client:
-        resp = client.get(api_url)
-        if resp.status_code == 404:
-            raise SystemExit(
-                f"[error] 仓库 {repo} 中尚未找到 Release `{tag}`。请先执行一次 push 或运行 GitHub Actions。"
-            )
-        resp.raise_for_status()
-        release = resp.json()
-
-        asset = next((a for a in release.get("assets", []) if a.get("name") == ASSET_NAME), None)
-        if not asset:
-            raise SystemExit(f"[error] Release `{tag}` 中未找到资产文件 `{ASSET_NAME}`。")
-
+    with httpx.Client(headers=headers, follow_redirects=True, timeout=120.0) as client:
+        dl_url = ""
         dl_headers = {"User-Agent": USER_AGENT, "Accept": "application/octet-stream"}
         if token:
             dl_headers["Authorization"] = f"Bearer {token}"
-        dl_url = asset["url"] if token else asset["browser_download_url"]
-        print(f"[pull] 正在下载 {ASSET_NAME} ({asset.get('size', 0) / 1024 / 1024:.2f} MB)...")
+            api_url = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
+            resp = client.get(api_url)
+            if resp.status_code == 404:
+                raise SystemExit(
+                    f"[error] 仓库 {repo} 中尚未找到 Release `{tag}`。请先执行一次 push 或运行 GitHub Actions。"
+                )
+            resp.raise_for_status()
+            release = resp.json()
+            asset = next((a for a in release.get("assets", []) if a.get("name") == ASSET_NAME), None)
+            if not asset:
+                raise SystemExit(f"[error] Release `{tag}` 中未找到资产文件 `{ASSET_NAME}`。")
+            dl_url = asset["url"]
+            print(f"[pull] 正在下载 {ASSET_NAME} ({asset.get('size', 0) / 1024 / 1024:.2f} MB)...")
+        else:
+            # Public repo direct release URL bypasses api.github.com 60 req/hr rate limit
+            dl_url = direct_url
+            print(f"[pull] 正在通过 Release 直链下载 {ASSET_NAME}...")
 
         with tempfile.TemporaryDirectory() as tmpdir:
             gz_path = Path(tmpdir) / ASSET_NAME
             raw_db = Path(tmpdir) / "incoming.db"
             with client.stream("GET", dl_url, headers=dl_headers) as r:
+                if r.status_code == 404:
+                    raise SystemExit(
+                        f"[error] 未找到 Release 资产 `{ASSET_NAME}` ({repo} / {tag})；"
+                        f"若是私有仓库，请设置环境变量 GITHUB_TOKEN 后重试。"
+                    )
                 r.raise_for_status()
                 with gz_path.open("wb") as f:
                     for chunk in r.iter_bytes():
                         f.write(chunk)
+            print(f"[pull] 下载完成 ({gz_path.stat().st_size / 1024 / 1024:.2f} MB)，正在解压...")
             with gzip.open(gz_path, "rb") as f_in, raw_db.open("wb") as f_out:
                 shutil.copyfileobj(f_in, f_out)
 
