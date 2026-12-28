@@ -52,12 +52,53 @@ def extract_year(date_str: str) -> int | None:
     return int(m.group(0)) if m else None
 
 
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504, 520, 521, 522, 523, 524}
+
+
+def get_with_retry(
+    client: httpx.Client,
+    url: str,
+    params: dict[str, str] | None = None,
+    timeout: float = 45.0,
+    retries: int = 3,
+) -> httpx.Response:
+    """HTTP GET with exponential backoff for transient 5xx/521/429/network errors."""
+    delays = (3.0, 8.0, 15.0)
+    last_exc: Exception | None = None
+    for attempt in range(retries + 1):
+        try:
+            resp = client.get(url, params=params, timeout=timeout)
+            if resp.status_code in RETRYABLE_STATUS_CODES and attempt < retries:
+                wait = delays[min(attempt, len(delays) - 1)]
+                print(
+                    f"[warn] HTTP {resp.status_code} from {url} (attempt {attempt + 1}/{retries + 1}); retrying in {wait:.0f}s...",
+                    file=sys.stderr,
+                )
+                time.sleep(wait)
+                continue
+            resp.raise_for_status()
+            return resp
+        except (httpx.TransportError, httpx.TimeoutException) as exc:
+            last_exc = exc
+            if attempt < retries:
+                wait = delays[min(attempt, len(delays) - 1)]
+                print(
+                    f"[warn] Network error on {url}: {exc} (attempt {attempt + 1}/{retries + 1}); retrying in {wait:.0f}s...",
+                    file=sys.stderr,
+                )
+                time.sleep(wait)
+                continue
+            raise
+    if last_exc:
+        raise last_exc
+    raise RuntimeError(f"Failed to fetch {url}")
+
+
 # ---------------------------------------------------------------------------
 # 1. IACR ePrint (Official OAI-PMH & RSS)
 # ---------------------------------------------------------------------------
 def sync_eprint_rss(client: httpx.Client) -> list[dict[str, Any]]:
-    resp = client.get(EPRINT_RSS_URL, timeout=30.0)
-    resp.raise_for_status()
+    resp = get_with_retry(client, EPRINT_RSS_URL, timeout=30.0)
     root = ET.fromstring(resp.text)
     records: list[dict[str, Any]] = []
     for item in root.findall(".//item"):
@@ -120,8 +161,7 @@ def sync_eprint_oai(
         if max_pages > 0 and page >= max_pages:
             break
         page += 1
-        resp = client.get(EPRINT_OAI_URL, params=params, timeout=45.0)
-        resp.raise_for_status()
+        resp = get_with_retry(client, EPRINT_OAI_URL, params=params, timeout=45.0)
         root = ET.fromstring(resp.text)
 
         error_el = root.find("oai:error", ns)
@@ -257,8 +297,7 @@ def sync_arxiv(
             "start": str(fetched),
             "max_results": str(batch),
         }
-        resp = client.get(ARXIV_API_URL, params=params, timeout=45.0)
-        resp.raise_for_status()
+        resp = get_with_retry(client, ARXIV_API_URL, params=params, timeout=45.0)
         items = parse_arxiv_feed(resp.text)
         if not items:
             break
@@ -531,10 +570,13 @@ def main() -> None:
         if "eprint" in sources:
             if args.eprint_mode == "rss":
                 print("[sync] Fetching IACR ePrint via official RSS...")
-                recs = sync_eprint_rss(client)
-                ins, upd = upsert_papers(conn, recs)
-                update_sync_state(conn, "eprint:rss", cursor_date=today_str, delta_count=ins)
-                print(f"[sync] ePrint RSS done: fetched={len(recs)}, inserted={ins}, updated={upd}")
+                try:
+                    recs = sync_eprint_rss(client)
+                    ins, upd = upsert_papers(conn, recs)
+                    update_sync_state(conn, "eprint:rss", cursor_date=today_str, delta_count=ins)
+                    print(f"[sync] ePrint RSS done: fetched={len(recs)}, inserted={ins}, updated={upd}")
+                except Exception as exc:
+                    print(f"[warn] ePrint RSS failed after retries: {exc}", file=sys.stderr)
             else:
                 row = conn.execute(
                     "SELECT cursor_date FROM sync_state WHERE source_key = 'eprint:oai'"
@@ -547,17 +589,32 @@ def main() -> None:
                 else:
                     from_date = saved_cursor
                 print(f"[sync] Fetching IACR ePrint via official OAI-PMH from {from_date}...")
-                recs = sync_eprint_oai(client, from_date=from_date, max_pages=args.max_pages)
-                ins, upd = upsert_papers(conn, recs)
-                update_sync_state(conn, "eprint:oai", cursor_date=today_str, delta_count=ins)
-                print(f"[sync] ePrint OAI-PMH done: fetched={len(recs)}, inserted={ins}, updated={upd}")
+                try:
+                    recs = sync_eprint_oai(client, from_date=from_date, max_pages=args.max_pages)
+                    ins, upd = upsert_papers(conn, recs)
+                    update_sync_state(conn, "eprint:oai", cursor_date=today_str, delta_count=ins)
+                    print(f"[sync] ePrint OAI-PMH done: fetched={len(recs)}, inserted={ins}, updated={upd}")
+                except Exception as exc:
+                    print(f"[warn] ePrint OAI-PMH failed after retries ({exc}).", file=sys.stderr)
+                    if not args.force_window:
+                        print("[sync] Falling back to official ePrint RSS feed...", file=sys.stderr)
+                        try:
+                            recs = sync_eprint_rss(client)
+                            ins, upd = upsert_papers(conn, recs)
+                            update_sync_state(conn, "eprint:rss", cursor_date=today_str, delta_count=ins)
+                            print(f"[sync] ePrint RSS fallback done: fetched={len(recs)}, inserted={ins}, updated={upd}")
+                        except Exception as rss_exc:
+                            print(f"[warn] ePrint RSS fallback also failed: {rss_exc}", file=sys.stderr)
 
         if "arxiv" in sources:
             print(f"[sync] Fetching arXiv cs.CR via official Atom API (max={args.arxiv_max})...")
-            recs = sync_arxiv(client, category="cs.CR", max_results=args.arxiv_max)
-            ins, upd = upsert_papers(conn, recs)
-            update_sync_state(conn, "arxiv:cs.CR", cursor_date=today_str, delta_count=ins)
-            print(f"[sync] arXiv cs.CR done: fetched={len(recs)}, inserted={ins}, updated={upd}")
+            try:
+                recs = sync_arxiv(client, category="cs.CR", max_results=args.arxiv_max)
+                ins, upd = upsert_papers(conn, recs)
+                update_sync_state(conn, "arxiv:cs.CR", cursor_date=today_str, delta_count=ins)
+                print(f"[sync] arXiv cs.CR done: fetched={len(recs)}, inserted={ins}, updated={upd}")
+            except Exception as exc:
+                print(f"[warn] arXiv cs.CR sync failed after retries: {exc}", file=sys.stderr)
 
         if "venues" in sources:
             venue_map = get_venue_map()
