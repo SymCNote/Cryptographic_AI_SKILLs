@@ -104,22 +104,18 @@ Field notes (display directly below the copyable block, never inside it):
 
 ---
 
-## Step 1: Check Cache Freshness
-Before searching, check the local cache:
+## Step 1: Local-First Cache Check (Fast, Zero Unsolicited Network)
+Before searching, quickly inspect the local cache:
 ```bash
-python scripts/sync_status.py --json
+<SKILL_DIR>/.venv/Scripts/python.exe <SKILL_DIR>/scripts/sync_status.py --json
 ```
-*(If a project `.venv` exists, prefer `.venv/Scripts/python` on Windows or `.venv/bin/python` on macOS/Linux, or `uv run python` if `uv` is installed.)*
 
-- If `total_papers == 0`:
-  - If a GitHub repo is configured (or detectable from `git remote`), first try pulling the shared cache from GitHub Release (`python scripts/cache_github.py pull`); if unavailable, run an initial sync directly:
-  ```bash
-  python scripts/sync_papers.py --source eprint --days 180
-  python scripts/sync_papers.py --source arxiv --arxiv-max 200
-  ```
-- If `last_sync_at` is older than 3 days, run a fast incremental sync (`eprint` + `arxiv`).
-- **Span coverage check**: Always compare `earliest_date` from `sync_status.py --json` against the user's requested `Span`. If the local cache does NOT cover the requested `Span` (e.g., user asks for `5 years` while local cache only starts recently) OR requested conferences/journals are missing, automatically pass `--live-academic --cache-live-academic` to `scripts/search_papers.py` so official DBLP + ePrint OAI + Crossref APIs supplement the full multi-year span and persist results into local cache.
-- When `Limit` is `无` / `unlimited` / `all`, pass `--limit 0` to `scripts/search_papers.py` (and use `--mode bm25` or carefully screen all returned candidates so no genuinely relevant paper is dropped).
+**Strict Local-First Rule (Keep Every Search Under 2–4 Seconds):**
+- If `total_papers > 0`, **ALWAYS search the local SQLite cache directly** (zero network requests).
+- **NEVER** silently download the ~80 MB GitHub Release cache (`cache_github.py pull`) or run slow external Crossref/OpenAlex/ePrint network syncs during a normal search unless the user **explicitly asks** (e.g., “拉取最新缓存”, “联网补查”, or `Live-arXiv: on`).
+- If `last_sync_at` is older than 3 days or the local cache does not cover the user's requested `Span`, **still return local cache results immediately**, and add one short note at the end showing the local cache date range and reminding the user they can say “拉取最新缓存” to refresh.
+- Only if `total_papers == 0` (brand-new empty machine): pull from GitHub Release (`cache_github.py pull --replace`) if a repo is configured; otherwise run an initial sync (`sync_papers.py --source eprint --days 180`).
+- When `Limit` is `none` / `无` / `unlimited`, pass `--limit 0` to `scripts/search_papers.py` and carefully screen all returned candidates so no genuinely relevant paper is dropped.
 
 ---
 
