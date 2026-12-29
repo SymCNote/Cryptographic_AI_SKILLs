@@ -1,0 +1,110 @@
+\RequirePackage{amsthm}
+\documentclass[version=submission]{iacrcc} % Switch to [version=final] for camera-ready
+\license{CC-by}
+
+% ========= Core Packages (Clean, De-Duplicated) =========
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts,bm,mathrsfs}
+\usepackage{graphicx}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{booktabs,multirow,makecell,threeparttable,array}
+\usepackage{subcaption}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+\usepackage[title]{appendix}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{ifthen}
+\usepackage{xspace}
+\usepackage{marvosym}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,decorations.pathreplacing,patterns}
+
+% ========= Collaboration Comment Switch =========
+\newboolean{SetComment}
+\setboolean{SetComment}{true} % Set false before submission!
+\ifthenelse{\boolean{SetComment}}{
+  \newcommand{\NoteA}[1]{\textcolor{cyan}{[\textbf{A:} #1]}}
+  \newcommand{\NoteB}[1]{\textcolor{red}{[\textbf{B:} #1]}}
+  \newcommand{\NoteC}[1]{\textcolor{violet}{[\textbf{C:} #1]}}
+}{
+  \newcommand{\NoteA}[1]{}
+  \newcommand{\NoteB}[1]{}
+  \newcommand{\NoteC}[1]{}
+}
+
+% ========= Abbreviations, Ciphers & Operations =========
+\newcommand{\ie}{\textit{i.e.},\xspace}
+\newcommand{\eg}{\textit{e.g.},\xspace}
+\newcommand{\etal}{\textit{et al.}\xspace}
+
+\newcommand{\aes}{\texttt{AES}\xspace}
+\newcommand{\deoxys}{\texttt{Deoxys}\xspace}
+\newcommand{\deoxysbc}{\texttt{Deoxys-BC}\xspace}
+\newcommand{\deoxysbcsmall}{\texttt{Deoxys-BC-256}\xspace}
+\newcommand{\deoxysbcbig}{\texttt{Deoxys-BC-384}\xspace}
+\newcommand{\skinny}{\texttt{SKINNY}\xspace}
+\newcommand{\skinnyev}{\texttt{SKINNYe\,v2}\xspace}
+\newcommand{\joltikbc}{\texttt{Joltik-BC}\xspace}
+\newcommand{\gift}{\texttt{GIFT}\xspace}
+\newcommand{\craft}{\texttt{CRAFT}\xspace}
+\newcommand{\tweakey}{\texttt{TWEAKEY}\xspace}
+\newcommand{\stk}{\texttt{STK}\xspace}
+\newcommand{\ib}{\texttt{IB}\xspace}
+\newcommand{\id}{\texttt{ID}\xspace}
+\newcommand{\ibm}{\texttt{IBM}\xspace}
+\newcommand{\mitm}{\texttt{MITM}\xspace}
+
+\newcommand{\AK}{\ensuremath{\mathsf{AddRoundKey}}\xspace}
+\newcommand{\ATK}{\ensuremath{\mathsf{AddRoundTweakey}}\xspace}
+\newcommand{\SB}{\ensuremath{\mathsf{SubBytes}}\xspace}
+\newcommand{\SC}{\ensuremath{\mathsf{SubCells}}\xspace}
+\newcommand{\SR}{\ensuremath{\mathsf{ShiftRows}}\xspace}
+\newcommand{\MC}{\ensuremath{\mathsf{MixColumns}}\xspace}
+\newcommand{\Sbb}{\ensuremath{\mathsf{S\text{-}box}}\xspace}
+
+% ========= Inline TikZ State Color Cells =========
+\definecolor{fixkey}{RGB}{0, 255, 0}
+\definecolor{fixstate}{RGB}{48, 180, 255}
+\definecolor{truncated}{RGB}{172, 172, 180}
+\newcommand{\zrcell}{\relax\tikz{\draw[solid, fill=white, scale=0.2] (0,0) rectangle (1,1);}\xspace}
+\newcommand{\fscell}{\relax\tikz{\draw[solid, fill=fixstate, scale=0.2] (0,0) rectangle (1,1);}\xspace}
+\newcommand{\fkcell}{\relax\tikz{\draw[solid, fill=fixkey, scale=0.2] (0,0) rectangle (1,1);}\xspace}
+\newcommand{\ttcell}{\relax\tikz{\draw[solid, fill=truncated, scale=0.2] (0,0) rectangle (1,1);}\xspace}
+
+\setitemize[1]{itemsep=2pt,partopsep=3pt,parsep=\parskip,topsep=3pt}
+
+% ========= Title & Authors (Populate for version=final) =========
+\title[running={Short Running Title}, subtitle={}]{Full Paper Title}
+
+\addauthor[orcid={0000-0000-0000-0000}, inst={1}, email={author@example.edu}, surname={Surname}]{FirstAuthor Surname}
+\authorrunning{F. Surname et al.}
+
+\addaffiliation[ror={000000000}, city={City}, country={Country}]{Department Name, Institution Name}
+
+\begin{document}
+\maketitle
+
+\keywords{Keyword 1, Keyword 2, {Deoxys-BC}, {SKINNY}}
+
+\begin{abstract}
+% Synchronize with textabstract below; one sentence per line.
+\end{abstract}
+
+\begin{textabstract}
+% Plain-text / metadata-safe mirror of abstract.
+\end{textabstract}
+
+\input{1_Introduction}
+\input{2_Preliminary}
+\input{3_Methods}
+\input{4_Model}
+\input{5_Application}
+\input{6_Discussion_Conclusion}
+
+\bibliography{abbrev0,mybib}
+
+\input{99_Appendix}
+
+\end{document}

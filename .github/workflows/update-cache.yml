@@ -35,13 +35,13 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .
+          pip install -e ./skills/crypto-paper-search
 
       - name: Pull existing cache (if present) for incremental sync
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python scripts/cache_github.py pull --repo "${{ github.repository }}" --replace || echo "No prior cache found; starting fresh."
+          python skills/crypto-paper-search/scripts/cache_github.py pull --repo "${{ github.repository }}" --replace || echo "No prior cache found; starting fresh."
 
       - name: Sync IACR ePrint & arXiv cs.CR
         run: |
@@ -50,8 +50,8 @@ jobs:
           if [ "$DAYS" -gt 30 ] 2>/dev/null; then
             ARXIV_MAX=200
           fi
-          python scripts/sync_papers.py --source eprint --days "$DAYS" --force-window --no-embed
-          python scripts/sync_papers.py --source arxiv --arxiv-max "$ARXIV_MAX" --no-embed
+          python skills/crypto-paper-search/scripts/sync_papers.py --source eprint --days "$DAYS" --force-window --no-embed
+          python skills/crypto-paper-search/scripts/sync_papers.py --source arxiv --arxiv-max "$ARXIV_MAX" --no-embed
 
       - name: Sync Configured Venues (Crossref Cursor Pagination)
         if: ${{ github.event_name == 'schedule' || github.event.inputs.sync_venues == 'true' }}
@@ -63,14 +63,14 @@ jobs:
           elif [ "$DAYS" -gt 30 ] 2>/dev/null; then
             VENUE_HITS=100
           fi
-          python scripts/sync_papers.py --source venues --days "$DAYS" --venue-hits "$VENUE_HITS" --no-embed
+          python skills/crypto-paper-search/scripts/sync_papers.py --source venues --days "$DAYS" --venue-hits "$VENUE_HITS" --no-embed
 
       - name: Build missing local vector embeddings
         run: |
-          python scripts/sync_papers.py --embed-only
+          python skills/crypto-paper-search/scripts/sync_papers.py --embed-only
 
       - name: Publish updated cache to GitHub Release (cache-latest)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python scripts/cache_github.py push --repo "${{ github.repository }}"
+          python skills/crypto-paper-search/scripts/cache_github.py push --repo "${{ github.repository }}"

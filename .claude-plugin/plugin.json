@@ -1,0 +1,10 @@
+{
+  "name": "cryptographic-ai-skills",
+  "version": "1.0.0",
+  "description": "Cryptography research utilities: local hybrid paper search (crypto-paper-search) and LaTeX/TikZ typesetting, notation/complexity consistency checks, and technical polishing (crypto-paper-writing).",
+  "author": {
+    "name": "SymCNote",
+    "url": "https://github.com/SymCNote"
+  },
+  "repository": "https://github.com/SymCNote/Cryptographic_AI_SKILLs"
+}

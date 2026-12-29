@@ -1,0 +1,142 @@
+\documentclass[border=5pt]{standalone}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,patterns,arrows.meta}
+
+% === Author's Signature Orthogonal Color Palette ===
+\definecolor{fixkey}{RGB}{0, 255, 0}        % Fixed nonzero subtweakey diff
+\definecolor{fixstate}{RGB}{48, 180, 255}   % Fixed nonzero internal state diff
+\definecolor{truncated}{RGB}{172, 172, 180} % Arbitrary nonzero diff
+\definecolor{filtercol}{RGB}{235, 0, 220}   % Filter frame (magenta)
+\definecolor{eqguesscol}{RGB}{245, 130, 32} % Pre-guessed eqSTK frame (orange)
+
+% === Helper Macros for Column-Major 4x4 AES/Deoxys Grids (0..15) ===
+% Cell index c = 4*col + row => col = int(c/4), row_from_top = mod(c,4), y = 3 - mod(c,4)
+\newcommand{\cellcoord}[1]{%
+    \pgfmathtruncatemacro{\ccol}{int(#1/4)}%
+    \pgfmathtruncatemacro{\crow}{3 - mod(#1,4)}%
+}
+
+% Fill cell: \fillcell{origin_x}{origin_y}{index}{color}{hex_or_step_text}
+\newcommand{\fillcell}[5]{%
+    \cellcoord{#3}%
+    \fill[#4] (#1+\ccol*0.42, #2+\crow*0.42) rectangle ++(0.42, 0.42);%
+    \if\relax\detokenize{#5}\relax\else
+        \node[font=\scriptsize\ttfamily] at (#1+\ccol*0.42+0.21, #2+\crow*0.42+0.21) {#5};%
+    \fi
+}
+
+% Hatch cell (value needed / determined): \hatchcell{origin_x}{origin_y}{index}
+\newcommand{\hatchcell}[3]{%
+    \cellcoord{#3}%
+    \fill[pattern=north east lines, pattern color=black!80]
+        (#1+\ccol*0.42, #2+\crow*0.42) rectangle ++(0.42, 0.42);%
+}
+
+% Thick border overlay (pre-guessed key or filter): \framecell{origin_x}{origin_y}{index}{color}
+\newcommand{\framecell}[4]{%
+    \cellcoord{#3}%
+    \draw[color=#4, line width=1.35pt]
+        (#1+\ccol*0.42+0.02, #2+\crow*0.42+0.02) rectangle ++(0.38, 0.38);%
+}
+
+% Contradiction point (red circle with white hex): \contracell{origin_x}{origin_y}{index}{hex}
+\newcommand{\contracell}[4]{%
+    \cellcoord{#3}%
+    \fill[red] (#1+\ccol*0.42+0.21, #2+\crow*0.42+0.21) circle (0.19);%
+    \node[font=\scriptsize\ttfamily\bfseries, text=white]
+        at (#1+\ccol*0.42+0.21, #2+\crow*0.42+0.21) {#4};%
+}
+
+% Draw 4x4 grid wireframe + bottom math label: \drawgrid{x}{y}{label}
+\newcommand{\drawgrid}[3]{%
+    \begin{scope}[shift={(#1,#2)}]
+        \draw[step=0.42cm, black, thin] (0, 0) grid (1.68, 1.68);%
+        \draw[black, semithick] (0, 0) rectangle (1.68, 1.68);%
+        \node[font=\small] at (0.84, -0.32) {#3};%
+    \end{scope}
+}
+
+\begin{document}
+\begin{tikzpicture}[>=Stealth]
+
+% =======================================================================
+% ROW 1: Example Backward Extension E_b Round (STK_0, P, X_0, Z_0, W_0)
+% =======================================================================
+% \Delta STK_0
+\fillcell{0}{3.6}{0}{fixkey}{f8}
+\fillcell{0}{3.6}{7}{fixkey}{78}
+\framecell{0}{3.6}{3}{red}
+\framecell{0}{3.6}{4}{red}
+\drawgrid{0}{3.6}{$\Delta STK_0$}
+
+% \Delta P
+\foreach \i in {0,1,2,3,12,15} { \fillcell{2.2}{3.6}{\i}{truncated}{} \hatchcell{2.2}{3.6}{\i} }
+\fillcell{2.2}{3.6}{7}{fixstate}{78}
+\drawgrid{2.2}{3.6}{$\Delta P$}
+
+% XOR symbol & routing from STK_0
+\node[draw, circle, inner sep=0pt, minimum size=0.28cm] (xor0) at (4.25, 4.44) {$+$};
+\draw[->] (3.88, 4.44) -- (xor0);
+\draw[->] (0.84, 5.28) -- (0.84, 5.55) -| (xor0);
+\draw[->] (xor0) -- (4.62, 4.44);
+
+% \Delta X_0
+\foreach \i in {1,2,3,12,15} { \fillcell{4.62}{3.6}{\i}{truncated}{} \hatchcell{4.62}{3.6}{\i} }
+\drawgrid{4.62}{3.6}{$\Delta X_0$}
+
+% SB/SR arrow -> \Delta Z_0
+\draw[->] (6.30, 4.44) -- node[above, font=\scriptsize\sffamily] {SB} node[below, font=\scriptsize\sffamily] {SR} (7.05, 4.44);
+\fillcell{7.05}{3.6}{0}{truncated}{}
+\fillcell{7.05}{3.6}{1}{fixstate}{90}
+\fillcell{7.05}{3.6}{3}{fixstate}{ab}
+\drawgrid{7.05}{3.6}{$\Delta Z_0$}
+\framecell{7.05}{3.6}{1}{filtercol}
+\framecell{7.05}{3.6}{3}{filtercol}
+
+% MC arrow -> \Delta W_0
+\draw[->] (8.73, 4.44) -- node[above, font=\scriptsize\sffamily] {MC} (9.48, 4.44);
+\fillcell{9.48}{3.6}{5}{fixstate}{90}
+\fillcell{9.48}{3.6}{7}{fixstate}{dd}
+\drawgrid{9.48}{3.6}{$\Delta W_0$}
+
+% --- Phase Divider / Collapsed Distinguisher Box ---
+\draw[dashed, gray!80, thick] (0, 2.75) -- (11.16, 2.75);
+\node[fill=white, text=gray!85!black, font=\footnotesize\sffamily] at (1.1, 2.75) {Extension $\uparrow$};
+\node[fill=white, text=gray!85!black, font=\footnotesize\sffamily] at (10.0, 2.75) {$\downarrow$ Distinguisher};
+
+\draw[semithick, fill=white] (0, 1.55) rectangle (11.16, 2.25);
+\node[font=\normalsize] at (5.58, 1.90) {$r_d$-round \texttt{IB} / Rectangle Distinguisher (or Contradiction Round)};
+
+% =======================================================================
+% LEGEND (Centered 3-Column Bottom Legend — Signature Style)
+% =======================================================================
+\begin{scope}[shift={(0.3, -0.3)}]
+    % Col 1
+    \filldraw[fill=truncated, draw=black] (0, 0.7) rectangle ++(0.32, 0.32);
+    \node[right, font=\footnotesize] at (0.42, 0.86) {Arbitrary difference};
+
+    \filldraw[fill=fixkey, draw=black] (0, 0.1) rectangle ++(0.32, 0.32);
+    \node[font=\footnotesize] at (0.46, 0.26) {/};
+    \filldraw[fill=fixstate, draw=black] (0.60, 0.1) rectangle ++(0.32, 0.32);
+    \node[right, font=\footnotesize] at (1.02, 0.26) {Fixed difference};
+
+    % Col 2
+    \filldraw[fill=truncated, draw=black] (3.7, 0.7) rectangle ++(0.32, 0.32);
+    \fill[pattern=north east lines] (3.7, 0.7) rectangle ++(0.32, 0.32);
+    \node[right, font=\footnotesize] at (4.12, 0.86) {Value is needed / determined};
+
+    \draw[color=red, line width=1.35pt] (3.7, 0.1) rectangle ++(0.32, 0.32);
+    \node[right, font=\footnotesize] at (4.12, 0.26) {Pre-guessed subkey};
+
+    % Col 3
+    \fill[red] (8.76, 0.86) circle (0.15);
+    \node[right, font=\footnotesize] at (9.02, 0.86) {Contradictory point};
+
+    \draw[color=filtercol, line width=1.35pt] (8.60, 0.1) rectangle ++(0.32, 0.32);
+    \node[right, font=\footnotesize] at (9.02, 0.26) {Filter};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

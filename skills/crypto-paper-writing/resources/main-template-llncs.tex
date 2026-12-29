@@ -1,0 +1,146 @@
+\documentclass[runningheads,a4paper]{llncs}
+\pagestyle{plain}
+
+% ========= Core Packages (Clean, De-Duplicated) =========
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts,bm,mathrsfs}
+\usepackage{graphicx}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{booktabs,multirow,makecell,threeparttable,array}
+\usepackage[bf,sc,small]{caption}
+\usepackage{subcaption}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{ifthen}
+\usepackage{xspace}
+\usepackage{marvosym}
+\usepackage{orcidlink}
+\usepackage[colorlinks=true,linkcolor=red,citecolor=blue,bookmarksnumbered=true,bookmarksopenlevel=3]{hyperref}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning,decorations.pathreplacing,patterns}
+
+% ========= Review / FullVersion / Comment Switches =========
+\newboolean{ReviewVersion}
+\setboolean{ReviewVersion}{false} % Set true for anonymous double-blind review with lineno
+
+\newboolean{FullVersion}
+\setboolean{FullVersion}{true}    % Set false to omit appendix for page-limited proceedings
+
+\newboolean{SetComment}
+\setboolean{SetComment}{true}     % Set false before submission!
+
+\ifthenelse{\boolean{ReviewVersion}}{
+  \usepackage[switch]{lineno}
+  \newcommand*\patchAmsMathEnvironmentForLineno[1]{%
+    \expandafter\let\csname old#1\expandafter\endcsname\csname #1\endcsname
+    \expandafter\let\csname oldend#1\expandafter\endcsname\csname end#1\endcsname
+    \renewenvironment{#1}%
+      {\linenomath\csname old#1\endcsname}%
+      {\csname oldend#1\endcsname\endlinenomath}}%
+  \newcommand*\patchBothAmsMathEnvironmentsForLineno[1]{%
+    \patchAmsMathEnvironmentForLineno{#1}%
+    \patchAmsMathEnvironmentForLineno{#1*}}%
+  \AtBeginDocument{%
+    \patchBothAmsMathEnvironmentsForLineno{equation}%
+    \patchBothAmsMathEnvironmentsForLineno{align}%
+    \patchBothAmsMathEnvironmentsForLineno{flalign}%
+    \patchBothAmsMathEnvironmentsForLineno{alignat}%
+    \patchBothAmsMathEnvironmentsForLineno{gather}%
+    \patchBothAmsMathEnvironmentsForLineno{multline}%
+    \linenumbers
+  }
+}{}
+
+\ifthenelse{\boolean{SetComment}}{
+  \newcommand{\NoteA}[1]{\textcolor{cyan}{[\textbf{A:} #1]}}
+  \newcommand{\NoteB}[1]{\textcolor{red}{[\textbf{B:} #1]}}
+  \newcommand{\NoteC}[1]{\textcolor{violet}{[\textbf{C:} #1]}}
+}{
+  \newcommand{\NoteA}[1]{}
+  \newcommand{\NoteB}[1]{}
+  \newcommand{\NoteC}[1]{}
+}
+
+% ========= Abbreviations, Ciphers & Operations =========
+\newcommand{\ie}{\textit{i.e.},\xspace}
+\newcommand{\eg}{\textit{e.g.},\xspace}
+\newcommand{\etal}{\textit{et al.}\xspace}
+
+\newcommand{\aes}{\texttt{AES}\xspace}
+\newcommand{\deoxys}{\texttt{Deoxys}\xspace}
+\newcommand{\deoxysbc}{\texttt{Deoxys-BC}\xspace}
+\newcommand{\deoxysbcsmall}{\texttt{Deoxys-BC-256}\xspace}
+\newcommand{\deoxysbcbig}{\texttt{Deoxys-BC-384}\xspace}
+\newcommand{\skinny}{\texttt{SKINNY}\xspace}
+\newcommand{\skinnyev}{\texttt{SKINNYe\,v2}\xspace}
+\newcommand{\joltikbc}{\texttt{Joltik-BC}\xspace}
+\newcommand{\gift}{\texttt{GIFT}\xspace}
+\newcommand{\craft}{\texttt{CRAFT}\xspace}
+\newcommand{\tweakey}{\texttt{TWEAKEY}\xspace}
+\newcommand{\stk}{\texttt{STK}\xspace}
+\newcommand{\ib}{\texttt{IB}\xspace}
+\newcommand{\id}{\texttt{ID}\xspace}
+\newcommand{\mitm}{\texttt{MITM}\xspace}
+
+\newcommand{\AK}{\ensuremath{\mathsf{AddRoundKey}}\xspace}
+\newcommand{\ATK}{\ensuremath{\mathsf{AddRoundTweakey}}\xspace}
+\newcommand{\SB}{\ensuremath{\mathsf{SubBytes}}\xspace}
+\newcommand{\SC}{\ensuremath{\mathsf{SubCells}}\xspace}
+\newcommand{\SR}{\ensuremath{\mathsf{ShiftRows}}\xspace}
+\newcommand{\MC}{\ensuremath{\mathsf{MixColumns}}\xspace}
+\newcommand{\Sbb}{\ensuremath{\mathsf{S\text{-}box}}\xspace}
+
+% ========= Inline TikZ State Color Cells =========
+\definecolor{fixkey}{RGB}{0, 255, 0}
+\definecolor{fixstate}{RGB}{48, 180, 255}
+\definecolor{truncated}{RGB}{172, 172, 180}
+\newcommand{\zrcell}{\relax\tikz{\draw[solid, fill=white, scale=0.2] (0,0) rectangle (1,1);}\xspace}
+\newcommand{\fscell}{\relax\tikz{\draw[solid, fill=fixstate, scale=0.2] (0,0) rectangle (1,1);}\xspace}
+\newcommand{\fkcell}{\relax\tikz{\draw[solid, fill=fixkey, scale=0.2] (0,0) rectangle (1,1);}\xspace}
+\newcommand{\ttcell}{\relax\tikz{\draw[solid, fill=truncated, scale=0.2] (0,0) rectangle (1,1);}\xspace}
+
+\setitemize[1]{itemsep=2pt,partopsep=2pt,parsep=\parskip,topsep=3pt}
+
+% ========= Document Metadata =========
+\title{Paper Title}
+\titlerunning{Short Running Title}
+
+\ifthenelse{\boolean{ReviewVersion}}{
+  \author{Anonymous Submission}
+  \authorrunning{Anonymous}
+  \institute{}
+}{
+  \author{First Author\inst{1}\orcidlink{0000-0000-0000-0000} \and
+          Second Author\inst{1}\textsuperscript{(\Letter)}}
+  \authorrunning{F. Author et al.}
+  \institute{Department Name, Institution Name, City, Country\\
+             \email{author@example.edu}}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% 4-step structured abstract (160-220 words), one sentence per line.
+\keywords{Keyword 1 \and Keyword 2 \and Keyword 3}
+\end{abstract}
+
+\input{1_Introduction}
+\input{2_Preliminary}
+\input{3_Methods}
+\input{4_Model}
+\input{5_Application}
+\input{6_Discussion_Conclusion}
+
+\bibliographystyle{splncs04}
+\bibliography{abbrev3,mybib}
+
+\ifthenelse{\boolean{FullVersion}}{
+  \input{99_Appendix}
+}{}
+
+\end{document}

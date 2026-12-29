@@ -1,0 +1,16 @@
+{
+  "name": "cryptographic-ai-skills",
+  "displayName": "Cryptographic AI Skills",
+  "version": "1.0.0",
+  "description": "Cryptography research utilities: local hybrid paper search (ePrint/arXiv/Crossref + CACR/CCF/ICORE rankings) and LaTeX typesetting, TikZ/booktabs formatting, notation/complexity consistency checks, and technical polishing.",
+  "author": {
+    "name": "SymCNote",
+    "url": "https://github.com/SymCNote"
+  },
+  "repository": "https://github.com/SymCNote/Cryptographic_AI_SKILLs",
+  "suggestedPrompts": [
+    "查论文",
+    "构建模块化多文件 LaTeX 工程模板与 standalone TikZ 状态网格代码",
+    "核对草稿中的复杂度指数求和、记号一致性与三线表排版规范"
+  ]
+}

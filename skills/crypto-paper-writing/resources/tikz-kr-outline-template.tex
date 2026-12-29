@@ -1,0 +1,99 @@
+\documentclass[border=4pt]{standalone}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,decorations.pathreplacing}
+
+\begin{document}
+\begin{tikzpicture}[
+    cell/.style={draw=black, thin, minimum size=0.45cm, inner sep=0pt},
+    actcell/.style={cell, fill=black!45},
+    box/.style={draw=black, very thick},
+    arr/.style={->, >=stealth, thick},
+    caliper/.style={<->, >=stealth, semithick}
+]
+
+% --- Plaintext state bar (alpha') ---
+\foreach \y in {0,...,11} {
+    \ifnum\y<7
+        \filldraw[fill=black!45] (0, \y*0.45) rectangle (0.45, \y*0.45+0.45);
+    \else
+        \draw (0, \y*0.45) rectangle (0.45, \y*0.45+0.45);
+    \fi
+}
+\draw[|<-, semithick] (-0.35, 7*0.45) -- (-0.35, 3.8*0.45);
+\node[font=\normalsize] at (-0.35, 3.35*0.45) {$r_b$};
+\draw[->|, semithick] (-0.35, 2.9*0.45) -- (-0.35, 0);
+\node[font=\large] at (0.225, -0.45) {$\alpha'$};
+
+% --- E_b block ---
+\draw[arr] (0.45, 2.7) -- (1.2, 2.7);
+\draw[box] (1.2, 0) rectangle (3.0, 5.4);
+\node[font=\large] at (2.1, 2.7) {$E_b$};
+\draw[arr] (3.0, 2.7) -- (3.75, 2.7);
+
+% --- E_d block with inner input/output dimension bars ---
+\draw[box] (3.75, 0) rectangle (9.75, 5.4);
+\node[font=\large] at (6.75, 2.7) {$E_d$};
+\foreach \y in {0,...,11} {
+    \ifnum\y<3
+        \filldraw[fill=black!45] (3.75, \y*0.45) rectangle (4.2, \y*0.45+0.45);
+    \else
+        \draw (3.75, \y*0.45) rectangle (4.2, \y*0.45+0.45);
+    \fi
+    \ifnum\y<4
+        \filldraw[fill=black!45] (9.3, \y*0.45) rectangle (9.75, \y*0.45+0.45);
+    \else
+        \draw (9.3, \y*0.45) rectangle (9.75, \y*0.45+0.45);
+    \fi
+}
+\draw[|<->|, semithick] (4.45, 0) -- node[right, font=\small] {$\dim_\alpha$} (4.45, 3*0.45);
+\draw[|<->|, semithick] (9.05, 0) -- node[left, font=\small] {$\dim_\beta$} (9.05, 4*0.45);
+\node[font=\large] at (3.975, -0.45) {$\alpha$};
+\node[font=\large] at (9.525, -0.45) {$\beta$};
+
+% --- E_f block ---
+\draw[arr] (9.75, 2.7) -- (10.5, 2.7);
+\draw[box] (10.5, 0) rectangle (12.3, 5.4);
+\node[font=\large] at (11.4, 2.7) {$E_f$};
+\draw[arr] (12.3, 2.7) -- (13.05, 2.7);
+
+% --- Ciphertext state bar (beta') ---
+\foreach \y in {0,...,11} {
+    \ifnum\y<6
+        \filldraw[fill=black!45] (13.05, \y*0.45) rectangle (13.5, \y*0.45+0.45);
+    \else
+        \draw (13.05, \y*0.45) rectangle (13.5, \y*0.45+0.45);
+    \fi
+}
+\draw[|<-, semithick] (13.85, 6*0.45) -- (13.85, 3.3*0.45);
+\node[font=\normalsize] at (13.85, 2.85*0.45) {$r_f$};
+\draw[->|, semithick] (13.85, 2.4*0.45) -- (13.85, 0);
+\node[font=\large] at (13.275, -0.45) {$\beta'$};
+
+% --- Top subkey bar k_b ---
+\foreach \x in {0,...,9} {
+    \ifnum\x<4
+        \filldraw[fill=black!45] (-0.4 + \x*0.45, 6.1) rectangle (-0.4 + \x*0.45 + 0.45, 6.55);
+    \else
+        \draw (-0.4 + \x*0.45, 6.1) rectangle (-0.4 + \x*0.45 + 0.45, 6.55);
+    \fi
+}
+\draw[decorate, decoration={brace, amplitude=4pt}, semithick] (-0.4, 6.65) -- (1.4, 6.65)
+    node[midway, above=4pt, font=\normalsize] {$k_b\ (|k_b|=m_b)$};
+\draw[arr] (2.1, 6.1) -- (2.1, 5.4);
+
+% --- Top subkey bar k_f ---
+\foreach \x in {0,...,9} {
+    \ifnum\x<3
+        \filldraw[fill=black!45] (9.4 + \x*0.45, 6.1) rectangle (9.4 + \x*0.45 + 0.45, 6.55);
+    \else
+        \draw (9.4 + \x*0.45, 6.1) rectangle (9.4 + \x*0.45 + 0.45, 6.55);
+    \fi
+}
+\draw[decorate, decoration={brace, amplitude=4pt}, semithick] (9.4, 6.65) -- (10.75, 6.65)
+    node[midway, above=4pt, font=\normalsize] {$k_f\ (|k_f|=m_f)$};
+\draw[arr] (11.4, 6.1) -- (11.4, 5.4);
+
+\end{tikzpicture}
+\end{document}

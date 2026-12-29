@@ -13,8 +13,8 @@ Use this skill whenever the user asks to:
 
 ## Cross-Project Execution Rule (Important!)
 This skill may be invoked from **any workspace or conversation**, where the current working directory (CWD) is NOT this skill's directory.
-- Let `<SKILL_DIR>` be the directory containing this `SKILL.md` file (e.g., `D:\Antigravity\OnLLM` or `~/.gemini/config/skills/crypto-paper-search`).
-- **Always** invoke the Python interpreter and scripts relative to `<SKILL_DIR>`:
+- Let `<SKILL_DIR>` be the directory containing this `SKILL.md` file (e.g., `D:\Tools\Cryptographic_AI_SKILLs\skills\crypto-paper-search` or `~/.gemini/config/skills/crypto-paper-search`).
+- **Always** invoke the Python interpreter and scripts relative to `<SKILL_DIR>` (checking `<SKILL_DIR>/.venv` first, then the parent repository root `<SKILL_DIR>/../../.venv` if a shared venv is used):
   - Windows: `<SKILL_DIR>\.venv\Scripts\python.exe <SKILL_DIR>\scripts\<script>.py ...`
   - macOS/Linux: `<SKILL_DIR>/.venv/bin/python <SKILL_DIR>/scripts/<script>.py ...`
   - Fallback if `.venv` is absent: `uv run --project <SKILL_DIR> python <SKILL_DIR>/scripts/<script>.py ...` or system `python`.
